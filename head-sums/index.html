@@ -1,0 +1,1004 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1b1e"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Head Sums"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style></head><body>
+<title>Head Sums</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Head Sums: a teach-first trainer for sums in the head. Same family look as the Haggle Ladder (dark ground, amber accent).
+   No web fonts and no libraries, so the offline copy works with no signal. No clock is ever shown: time is noted silently. */
+:root{
+  --ground:#0e1b1e; --surface:#16282c; --line:#2a4245; --ink:#f2efe6; --quiet:#9db0ae;
+  --accent:#f2a516; --accent-ink:#1a1203; --go:#58c48a; --stop:#f0796a; --blue:#74b9dc;
+  --display:"Segoe UI Black","Arial Black","Roboto","Helvetica Neue",system-ui,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root{
+  --ground:#f1f4f1; --surface:#ffffff; --line:#d3dcd8; --ink:#13211f; --quiet:#566a67;
+  --accent:#e59a0c; --accent-ink:#1a1203; --go:#1f7a4d; --stop:#b8362a; --blue:#2c7fa8; color-scheme:light}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:14px 16px;overscroll-behavior:none}
+#app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px}
+#app.fit{height:100%;min-height:0}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:40px}
+.top h1{font-family:var(--display);font-weight:900;font-size:24px;letter-spacing:-.01em}
+.link{background:none;border:0;color:var(--quiet);font-size:15px;padding:8px 2px;text-decoration:underline;text-underline-offset:3px}
+.label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--quiet);font-weight:600}
+.quiet{color:var(--quiet)} .small{font-size:15px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card h2{font-family:var(--display);font-weight:900;font-size:22px;line-height:1.2}
+.card h3{font-size:17px;font-weight:800}
+.body p+p,.body p+ul,.body ul+p,.body .fig+p,.body p+.fig{margin-top:10px}
+.body ul{margin:0;padding-left:20px} .body li{margin:4px 0}
+.body b{color:var(--accent)}
+.cta{background:var(--accent);color:var(--accent-ink);border:0;border-radius:14px;padding:15px 14px;font-weight:800;font-size:19px;width:100%;text-align:center}
+.cta small{display:block;font-weight:600;font-size:13px;opacity:.85;margin-top:2px}
+.cta[disabled]{opacity:.4}
+.ghost{background:transparent;border:2px solid var(--line);border-radius:14px;padding:13px 10px;font-weight:700;font-size:17px;width:100%}
+.dots{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--quiet)}
+.dots i,.pips i{width:12px;height:12px;border-radius:50%;border:2px solid var(--line);display:inline-block}
+.dots i.y{background:var(--go);border-color:var(--go)}
+.pips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pips i.y{background:var(--go);border-color:var(--go)} .pips i.n{background:var(--stop);border-color:var(--stop)} .pips i.c{border-color:var(--accent)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.week div{border:1px solid var(--line);border-radius:8px;text-align:center;font-size:12px;padding:5px 0;color:var(--quiet)}
+.week div.y{background:var(--go);border-color:var(--go);color:#06140c;font-weight:700}
+.part{margin-top:6px}
+.unit{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 12px}
+.unit+.unit{margin-top:8px}
+.unit .n{font-family:var(--display);font-weight:900;font-size:18px;color:var(--quiet);text-align:center}
+.unit b{display:block;font-size:17px;line-height:1.25} .unit em{display:block;font-style:normal;font-size:14px;color:var(--quiet);line-height:1.3}
+.unit[disabled]{opacity:.45}
+.bar{display:block;height:5px;border-radius:3px;background:var(--line);margin-top:7px;overflow:hidden} .bar i{display:block;height:100%;background:var(--go);border-radius:3px}
+.chip{font-size:12px;font-weight:700;border-radius:999px;padding:4px 9px;border:1.5px solid var(--line);color:var(--quiet);white-space:nowrap}
+.chip.learn{border-color:var(--accent);color:var(--accent)} .chip.steady{border-color:var(--go);color:var(--go)} .chip.reflex{background:var(--go);border-color:var(--go);color:#06140c}
+.chip.learning{border-color:var(--blue);color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
+.grid button{background:transparent;border:2px solid var(--line);border-radius:10px;padding:8px 2px;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.grid .learning{border-color:var(--blue)} .grid .steady{border-color:var(--go)} .grid .reflex{background:var(--go);border-color:var(--go);color:#06140c}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--quiet)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;border:2px solid var(--line);margin-right:5px;vertical-align:-1px}
+.legend i.learning{border-color:var(--blue)} .legend i.steady{border-color:var(--go)} .legend i.reflex{background:var(--go);border-color:var(--go)}
+.stage{flex:1 1 auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+.qwrap{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;text-align:center;min-height:0;overflow-y:auto}
+.qtext{font-family:var(--display);font-weight:900;font-size:clamp(40px,14vw,68px);line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.qtext.mid{font-size:clamp(30px,9.5vw,46px)}
+.qtext.sm{font-size:clamp(24px,7vw,34px)}
+.pad .wide{grid-column:1/-1;min-height:46px}
+.setp{display:flex;gap:9px;justify-content:flex-end} .setp span{display:flex;gap:3px}
+.pair2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts.two{grid-template-columns:1fr 1fr}
+.fld{display:block;font-size:14px;color:var(--quiet)} .fld input,.fld select{display:block;width:100%;margin-top:3px;font:inherit;font-size:17px;color:var(--ink);background:var(--ground);border:2px solid var(--line);border-radius:10px;padding:10px}
+.chk{display:flex;align-items:center;gap:10px;font-size:15px} .chk input{width:22px;height:22px}
+.nrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.qtext.long{font-family:var(--body);font-weight:700;font-size:21px;line-height:1.35;letter-spacing:0;max-width:26em}
+.hint{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:9px 12px;text-align:left;font-size:16px;width:100%}
+.hint div+div{margin-top:3px}
+.ansbox{font-family:var(--display);font-weight:900;font-size:40px;line-height:1.1;min-width:120px;min-height:52px;border-bottom:3px solid var(--accent);padding:0 12px 4px;font-variant-numeric:tabular-nums}
+.fb{width:100%;text-align:left;border-radius:12px;padding:10px 12px;font-size:16px;border:2px solid var(--line);background:var(--surface)}
+.fb b{font-size:18px} .fb.ok{border-color:var(--go)} .fb.ok b{color:var(--go)} .fb.no{border-color:var(--stop)} .fb.no b{color:var(--stop)}
+.fb.tick{border:0;background:none;text-align:center;font-size:30px;color:var(--go);padding:0}
+.fb div{margin-top:3px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0;min-height:52px;font-family:var(--display);font-weight:900;font-size:23px}
+.pad button:active{background:var(--line)}
+.pad button.okk{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-size:19px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opts button{background:var(--surface);border:2px solid var(--line);border-radius:14px;min-height:68px;font-family:var(--display);font-weight:900;font-size:clamp(20px,6.5vw,28px);font-variant-numeric:tabular-nums}
+.opts button.y{border-color:var(--go);color:var(--go)} .opts button.n{border-color:var(--stop);color:var(--stop)}
+.center{text-align:center}
+.fig{display:flex;flex-direction:column;align-items:center;gap:8px;margin:4px 0}
+.tray{display:grid;grid-template-columns:repeat(5,22px);gap:5px;padding:7px;border:2px solid var(--line);border-radius:10px}
+.tray.open{border-style:dashed}
+.tray i,.rows i{width:22px;height:22px;border-radius:50%;display:block}
+.tray i.a,.rows i.a{background:var(--blue)} .tray i.b,.rows i.b{background:var(--accent)} .tray i.x{border:2px dashed var(--stop)}
+.rows{display:grid;gap:5px} .rows i{width:16px;height:16px}
+.cap{font-size:14px;color:var(--quiet);text-align:center} .ka{color:var(--blue);font-weight:700} .kb{color:var(--accent);font-weight:700}
+.split{display:flex;width:100%;gap:4px} .split div{border:2px solid var(--line);border-radius:8px;padding:6px 4px;text-align:center;font-size:14px;font-weight:700}
+.split .a{flex:4;border-color:var(--blue)} .split .b{flex:1.6;border-color:var(--accent)}
+.mlist>div{padding:10px 0;border-top:1px solid var(--line)} .mlist>div:first-child{border-top:0;padding-top:0}
+.mlist .w{font-size:15px;color:var(--quiet);margin-top:3px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px;z-index:5}
+.sheet .card{width:100%;max-width:520px}
+</style>
+<div id="app"></div>
+<script>
+(() => {
+'use strict';
+// ====================================================================================================================
+// Engine. Every sum and every line of working is computed here, never typed by hand, so check.js can verify them all.
+// ====================================================================================================================
+const KEY = 'headsums:v1';
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmt = n => Number(n).toLocaleString('en-IN');
+const tens = n => Math.floor(n / 10) * 10, ones = n => n % 10, near10 = n => Math.round(n / 10) * 10;
+const dayStr = (d = new Date()) => d.toLocaleDateString('en-CA');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const noughts = k => k === 1 ? 'one nought' : ['no', 'one', 'two', 'three', 'four', 'five', 'six'][k] + ' noughts';
+const Q = (u, text, ans, how, extra) => Object.assign({ u, text, ans, how: how.filter(Boolean) }, extra || {});
+
+// ---- the alphabet: single-digit adding and taking away, the 36 table facts and the same facts as divisions
+const addFacts = [], subFacts = [], tabKeys = [];
+for (let a = 2; a <= 9; a++) for (let b = a; b <= 9; b++) { if (a + b >= 10) addFacts.push(a + '+' + b); tabKeys.push(a + 'x' + b); }
+for (let t = 11; t <= 18; t++) for (let b = t - 9; b <= 9; b++) subFacts.push(t + '-' + b);
+const tabGroup = k => { const [a, b] = k.split('x').map(Number), has = d => a === d || b === d; return has(5) || has(9) ? 2 : (has(2) || has(4) || k === '8x8') ? 1 : 3; };
+
+function qAdd1(key) {
+  const [a, b] = key.split('+').map(Number), [x, y] = Math.random() < .5 ? [a, b] : [b, a];
+  const big = Math.max(a, b), small = Math.min(a, b), need = 10 - big, left = small - need;
+  return Q('add1', `${x} + ${y}`, a + b, left === 0
+    ? [`${big} and ${small} are friends of ten.`, `Together they fill the tray exactly: ${x} + ${y} = 10.`]
+    : [`Start from the bigger one: ${big} needs ${need} to fill the tray of ten.`, `Take ${need} from the ${small}: ${left} left over.`, `A full tray and ${left}: ${x} + ${y} = ${a + b}.`], { key });
+}
+function qSub1(key) {
+  const [t, b] = key.split('-').map(Number), over = t - 10, rest = b - over;
+  return Q('sub1', `${t} − ${b}`, t - b, [`${t} is a full tray and ${over} on top.`, `Take the ${over} on top first: 10 left, and ${rest} still to take.`, `10 − ${rest} = ${10 - rest}, so ${t} − ${b} = ${t - b}.`], { key });
+}
+function tabHow(a, b) {
+  const has = d => a === d || b === d, other = d => (a === d ? b : a); let n;
+  if (has(2)) { n = other(2); return [`Two ${n}s: just double ${n}.`, `Double ${n} is ${2 * n}.`]; }
+  if (has(5)) { n = other(5); return [`Ten ${n}s are ${10 * n}.`, `Five is half of ten, so halve it: ${5 * n}.`]; }
+  if (has(9)) { n = other(9); return [`Ten ${n}s are ${10 * n}.`, `Nine is one ${n} fewer: ${10 * n} − ${n} = ${9 * n}.`]; }
+  if (has(4)) { n = other(4); return [`Four ${n}s: double, then double again.`, `${n} → ${2 * n} → ${4 * n}.`]; }
+  if (has(3)) { n = other(3); return [`Three ${n}s: double ${n} is ${2 * n}, then one more ${n}.`, `${2 * n} + ${n} = ${3 * n}.`]; }
+  if (has(6)) { n = other(6); return [`Five ${n}s are ${5 * n}, then one more ${n}.`, `${5 * n} + ${n} = ${6 * n}.`]; }
+  if (a === 8 && b === 8) return [`Eight 8s: double three times.`, `8 → 16 → 32 → 64.`];
+  n = other(7); return [`Five ${n}s are ${5 * n}; two more ${n}s are ${2 * n}.`, `${5 * n} + ${2 * n} = ${7 * n}.`];
+}
+const qTab = u => key => { const [a, b] = key.split('x').map(Number), [x, y] = Math.random() < .5 ? [a, b] : [b, a]; return Q(u, `${x} × ${y}`, a * b, tabHow(a, b), { key }); };
+function qDiv1(key, d) {
+  const [a, b] = key.split('x').map(Number); d = d || (Math.random() < .5 ? a : b); const p = a * b, q = p / d;
+  return Q('div1', `${p} ÷ ${d}`, q, [`Ask it the other way round: ${d} times what makes ${p}?`, `${d} × ${q} = ${p}, so ${p} ÷ ${d} = ${q}.`], { key });
+}
+// ---- two-move sums
+function qDbl(kind, n) {
+  const t = tens(n), u = ones(n);
+  if (kind === 'd') return Q('dbl', `Double ${n}`, 2 * n, u ? [`Big end first: double ${t} is ${2 * t}.`, `Double ${u} is ${2 * u}.`, `${2 * t} + ${2 * u} = ${2 * n}.`] : [`Only tens here: ${n / 10} tens, doubled.`, `Double ${n} is ${2 * n}.`]);
+  const odd = (t / 10) % 2 === 1;
+  return Q('dbl', `Half of ${n}`, n / 2, u ? [`Big end first: half of ${t} is ${t / 2}.${odd ? ' (An odd ten leaves a 5.)' : ''}`, `Half of ${u} is ${u / 2}.`, `${t / 2} + ${u / 2} = ${n / 2}.`] : [`Only tens here${odd ? ', and an odd ten leaves a 5' : ''}.`, `Half of ${n} is ${n / 2}.`]);
+}
+function qC100(n) {
+  const t = Math.floor(n / 10), u = n % 10;
+  return Q('c100', `100 − ${n}`, 100 - n, u ? [`Tens digit up to 9: ${t} needs ${9 - t}.`, `Units digit up to 10: ${u} needs ${10 - u}.`, `Side by side, ${9 - t} and ${10 - u}: 100 − ${n} = ${100 - n}.`] : [`A round number, so only tens: ${t} tens from 10 tens.`, `100 − ${n} = ${100 - n}.`]);
+}
+function qAdd2(a, b) {
+  const tb = tens(b), ub = ones(b), x = a + tb, need = (10 - x % 10) % 10;
+  return Q('add2', `${a} + ${b}`, a + b, !ub ? [`Only tens to add: keep ${a} whole.`, `${a} + ${tb} = ${a + b}.`]
+    : [`Keep ${a} whole and add the tens of ${b}: ${a} + ${tb} = ${x}.`, need && ub > need ? `Then the ${ub}: ${need} takes ${x} up to ${x + need}, and ${ub - need} more.` : `Then the ${ub}.`, `${x} + ${ub} = ${a + b}.`]);
+}
+function qSub2(a, b) {
+  const tb = tens(b), ub = ones(b), x = a - tb, over = x % 10;
+  return Q('sub2', `${a} − ${b}`, a - b, !ub ? [`Only tens to take: keep ${a} whole.`, `${a} − ${tb} = ${a - b}.`]
+    : [`Keep ${a} whole and take the tens of ${b}: ${a} − ${tb} = ${x}.`, over && ub > over ? `Then the ${ub}: take ${over} to reach ${x - over}, and ${ub - over} more.` : `Then the ${ub}.`, `${x} − ${ub} = ${a - b}.`]);
+}
+function qRound(op, a, b) {
+  const R = tens(b) + 10, d = R - b;
+  return op === '+' ? Q('round', `${a} + ${b}`, a + b, [`${b} is ${d} short of ${R}, so add the round ${R}: ${a} + ${R} = ${a + R}.`, `That was ${d} too many, so take ${d} off.`, `${a + R} − ${d} = ${a + b}.`])
+    : Q('round', `${a} − ${b}`, a - b, [`${b} is ${d} short of ${R}, so take the round ${R}: ${a} − ${R} = ${a - R}.`, `You took ${d} too many, so give ${d} back.`, `${a - R} + ${d} = ${a - b}.`]);
+}
+function qMul2(n, d) {
+  const t = tens(n), o = ones(n);
+  return Q('mul2', `${n} × ${d}`, n * d, [`Split ${n} into ${t} and ${o}. Big end first: ${t} × ${d} = ${t * d}.`, `Then ${o} × ${d} = ${o * d}.`, `${t * d} + ${o * d} = ${n * d}.`]);
+}
+const tensWord = n => ({ 10: 'Ten', 20: 'Twenty', 30: 'Thirty', 40: 'Forty' }[n] || String(n));
+function qDiv2(n, d) {
+  const q = Math.floor(n / d), r = n % d, tc = Math.floor(q / 10) * 10, X = tc * d, Y = n - X, k = q - tc;
+  return Q('div2', r ? `How many whole ${d}s in ${n}?` : `${n} ÷ ${d}`, q, [
+    `${tensWord(tc)} ${d}s are ${X}. Take them out: ${n} − ${X} = ${Y}.`,
+    k ? `${Y} holds ${k} more ${d}${k > 1 ? 's' : ''} (${k} × ${d} = ${k * d})${r ? `, with ${r} left over` : ''}.` : (r ? `${Y} is less than one more ${d}.` : `Nothing is left.`),
+    k ? (r ? `${tc} + ${k} = ${q} whole times, ${r} over.` : `${tc} + ${k} = ${q}, so ${n} ÷ ${d} = ${q}.`) : (r ? `${q} whole times, ${r} over.` : `${n} ÷ ${d} = ${q}.`)]);
+}
+function qShort(kind, n) {
+  if (kind === 'x4') return Q('short', `${n} × 4`, 4 * n, [`Times 4 is double, then double again.`, `${n} → ${2 * n} → ${4 * n}.`]);
+  if (kind === 'x5') return Q('short', `${n} × 5`, 5 * n, [`Times 5 is ten times, then half.`, `${n} → ${10 * n} → ${5 * n}.`]);
+  if (kind === '/4') return Q('short', `${n} ÷ 4`, n / 4, [`A quarter is half, then half again.`, `${n} → ${n / 2} → ${n / 4}.`]);
+  return Q('short', `${n} ÷ 5`, n / 5, [`Dividing by 5 is doubling, then a tenth.`, `${n} → ${2 * n} → ${n / 5}.`]);
+}
+// ---- a few breaths
+function qRough(a, b) {
+  const A = near10(a), B = near10(b), est = A * B, ex = a * b, upA = A > a, upB = B > b;
+  const note = upA && upB ? 'Both went up, so the true figure is a little lower.' : !upA && !upB ? 'Both went down, so the true figure is a little higher.' : 'One went up and one went down, so the rough figure is close.';
+  return Q('rough', `Roughly: ${a} × ${b}`, est, [`Round each to the nearest ten: ${A} and ${B}.`, `${A / 10} × ${B / 10} = ${A * B / 100}, then put the two noughts back.`, `About ${fmt(est)}. Exact: ${fmt(ex)}. ${note}`], { near: [ex * 0.8, ex * 1.2], exact: ex });
+}
+function qMul22(a, b) {
+  const tb = tens(b), ub = ones(b), A = near10(a), B = near10(b);
+  const lo = tens(a), hi = lo + 10, close = Math.abs(A * B - a * b) / (a * b) <= .15;
+  return Q('mul22', `${a} × ${b}`, a * b, [close ? `Rough first: ${A} × ${B} = ${fmt(A * B)}.` : tb === 10 ? `Size first: more than ${a} × 10 = ${fmt(a * 10)}, less than ${a} × 20 = ${fmt(a * 20)}.` : `Size first: more than ${lo} × ${tb} = ${fmt(lo * tb)}, less than ${hi} × ${tb + 10} = ${fmt(hi * (tb + 10))}.`,
+    tb === 10 ? `Split ${b}. Tens first: ${a} × 10 = ${fmt(a * 10)}. Hold that.` : `Split ${b}. Tens first: ${a} × ${tb / 10} = ${a * tb / 10}, and a nought: ${fmt(a * tb)}. Hold that.`,
+    ub ? `Then ${a} × ${ub} = ${a * ub}.` : null, `${fmt(a * tb)} + ${a * ub} = ${fmt(a * b)}.`]);
+}
+function qDiv22(n, d) {
+  const q = Math.floor(n / d), r = n % d, D = near10(d);
+  return Q('div22', `How many whole ${d}s in ${n}?`, q, [`Guess with round numbers (${d} is near ${D}), then check with a split sum.`, `${q} × ${d} = ${q * d}. One more would make ${(q + 1) * d}, which is too many.`, r ? `${q} whole times, with ${r} over.` : `${q} times exactly.`]);
+}
+// ---- real numbers: the same sums with noughts on
+function qZeros(kind, ...p) {
+  if (kind === 'm') { const [a, i, b, j] = p, x = a * 10 ** i, y = b * 10 ** j;
+    return Q('zeros', `${fmt(x)} × ${fmt(y)}`, x * y, [`Leave the noughts out: ${a} × ${b} = ${a * b}.`, `You left out ${noughts(i + j)}.`, `Put them back: ${fmt(x * y)}.`]); }
+  if (kind === 'd') { const [q, d, i, j] = p, N = q * d * 10 ** i, D = d * 10 ** j, k = i - j;
+    return Q('zeros', `${fmt(N)} ÷ ${fmt(D)}`, q * 10 ** k, [`Strike ${noughts(j)} from each: ${fmt(N / 10 ** j)} ÷ ${d}.`, `${q * d} ÷ ${d} = ${q}${k ? `, with ${noughts(k)} still on the end` : ''}.`, `Answer: ${fmt(q * 10 ** k)}.`]); }
+  if (kind === 'a') { const [op, a, b] = p, r = op === '+' ? a + b : a - b, s = op === '+' ? '+' : '−';
+    return Q('zeros', `${fmt(a * 100)} ${s} ${fmt(b * 100)}`, r * 100, [`Work in hundreds: ${a} ${s} ${b} = ${r}.`, `${r} hundreds: ${fmt(r * 100)}.`]); }
+  const [a, b] = p;
+  return Q('zeros', `${fmt(a * 100)} × ${fmt(b * 1000)}: how many lakh?`, a * b, [`Hundreds times thousands are lakhs (two noughts and three make five).`, `${a} × ${b} = ${a * b}, so ${a * b} lakh.`]);
+}
+// ---- added 30 Nov 2026: running totals, counting up, five bigger tables, squares, division that ends in a part
+function qRun(...v) {
+  const how = []; let t = v[0];
+  for (let i = 1; i < v.length; i++) { how.push(`${i === 1 ? 'Keep one running number: ' : 'Then '}${t} + ${v[i]} = ${t + v[i]}.`); t += v[i]; }
+  return Q('run', v.join(' + '), t, how);
+}
+function qUp(a, b) {
+  const nt = Math.ceil(b / 10) * 10;
+  return Q('up', `${b} up to ${a}?`, a - b, [`${b} up to ${nt} is ${nt - b}.`, `${nt} up to ${a} is ${a - nt}.`, `${nt - b} + ${a - nt} = ${a - b}.`]);
+}
+const bigKeys = []; [11, 12, 15, 16, 25].forEach(b => { for (let n = 2; n <= 9; n++) bigKeys.push(b + 'x' + n); });
+function qBig(key) {
+  const [b, n] = key.split('x').map(Number), [x, y] = Math.random() < .5 ? [b, n] : [n, b], r = b - 10;
+  const how = b === 25 ? [`A hundred ${n}s are ${100 * n}. Twenty-five is a quarter of a hundred, so halve it twice.`, `${100 * n} → ${50 * n} → ${25 * n}.`]
+    : b === 15 ? [`Ten ${n}s are ${10 * n}. Fifteen is ten and half as many again, and half of ${10 * n} is ${5 * n}.`, `${10 * n} + ${5 * n} = ${15 * n}.`]
+    : [`Ten ${n}s are ${10 * n}, and ${r === 1 ? 'one more ' + n + ' is' : r + ' more ' + n + 's are'} ${r * n}.`, `${10 * n} + ${r * n} = ${b * n}.`];
+  return Q('tab4', `${x} × ${y}`, b * n, how, { key });
+}
+const sqKeys = [11, 12, 13, 14, 16, 17, 18, 19, 15, 25, 35, 45, 55, 65, 75, 85, 95].map(String);
+function qSq(key) {
+  const n = Number(key), u = n % 10, t = Math.floor(n / 10);
+  return Q('sq', `${n} × ${n}`, n * n, u === 5
+    ? [`Ends in 5, times itself: take the tens digit, ${t}, times the next number up: ${t} × ${t + 1} = ${t * (t + 1)}.`, `Put 25 on the end: ${fmt(n * n)}.`]
+    : [`A teen times itself: add its unit to it, ${n} + ${u} = ${n + u}, and put a nought on: ${(n + u) * 10}.`, `The unit times itself: ${u} × ${u} = ${u * u}.`, `${(n + u) * 10} + ${u * u} = ${n * n}.`], { key });
+}
+function qFrac(n, d) {
+  const w = Math.floor(n / d), r = n % d;
+  const how = d === 2 ? [`${n - 1} ÷ 2 = ${(n - 1) / 2}, and the 1 left over is a half: point 5.`, `${n} ÷ 2 = ${n / 2}.`]
+    : d === 4 ? [`${w} fours are ${4 * w}, with ${r} left over.`, `${r} out of 4 is ${['', 'a quarter: point 25', 'a half: point 5', 'three quarters: point 75'][r]}.`, `${n} ÷ 4 = ${n / 4}.`]
+    : d === 5 ? [`${w} fives are ${5 * w}, with ${r} left over.`, `Each one left over is two tenths, so ${r} left over is point ${2 * r}.`, `${n} ÷ 5 = ${n / 5}.`]
+    : [`Dividing by ten moves every digit one place down: the units become tenths.`, `${n} ÷ 10 = ${n / 10}.`];
+  return Q('frac', `${n} ÷ ${d}`, n / d, how);
+}
+// ---- added 30 Nov 2026 (stage 3): his own numbers, his own tables, per cent, and catching a wrong figure
+const MINE_SEED = [   // starter list from the orchard playbook; he replaces it with real figures on the "My numbers" screen
+  { w: 'crates', v: 20, unit: 'kg', lo: 12, hi: 90 }, { w: 'Jombo crates', v: 1900, unit: '₹', lo: 3, hi: 40 }, { w: 'VIP crates', v: 1400, unit: '₹', lo: 3, hi: 40 },
+  { w: 'kg of guava', v: 35, unit: '₹', lo: 20, hi: 90 }, { w: 'fruit bags', v: 4, unit: '₹', lo: 200, hi: 900 }, { w: 'acres of drip', v: 25000, unit: '₹', lo: 2, hi: 18, half: true },
+  { w: 'workers', v: 400, unit: '₹', lo: 4, hi: 30 }, { w: 'acres', v: 900, unit: 'trees', lo: 2, hi: 18, half: true }];
+const mine = () => (S.mine && S.mine.length ? S.mine : MINE_SEED);
+const strip = x => { let z = 0; while (x > 0 && x % 10 === 0) { x /= 10; z++; } return [x, z]; };
+function mulHow(n, v) {
+  const [a, i] = strip(n), [b, j] = strip(v), z = i + j, big = Math.max(a, b), small = Math.min(a, b), out = [];
+  if (z) out.push(`Leave the noughts out: ${a} and ${b}.`);
+  if (big <= 9) out.push(`${a} × ${b} = ${a * b}.`);
+  else if (small <= 9 && big <= 99) out.push(`Split ${big}: ${tens(big)} × ${small} = ${tens(big) * small}, and ${ones(big)} × ${small} = ${ones(big) * small}.`, `${tens(big) * small} + ${ones(big) * small} = ${big * small}.`);
+  else if (big <= 99) out.push(`Split ${small}. Tens first: ${big} × ${tens(small)} = ${fmt(big * tens(small))}. Hold that.`, `Then ${big} × ${ones(small)} = ${big * ones(small)}.`, `${fmt(big * tens(small))} + ${big * ones(small)} = ${fmt(big * small)}.`);
+  else out.push(`${a} × ${b} = ${fmt(a * b)}.`);
+  out.push(z ? `Put ${noughts(z)} back: ${fmt(n * v)}.` : `Total: ${fmt(n * v)}.`);
+  return out;
+}
+function qMineItem(it, n) {
+  const w = Math.floor(n), price = it.unit === '₹' ? '₹' + fmt(it.v) : fmt(it.v) + (it.unit ? ' ' + it.unit : '');
+  if (n === w) return Q('mine', `${n} ${it.w} at ${price} each. Total?`, n * it.v, mulHow(n, it.v));
+  return Q('mine', `${w}½ ${it.w} at ${price} each. Total?`, n * it.v, [`The whole ${w} first.`, ...mulHow(w, it.v), `Then the half: half of ${fmt(it.v)} is ${fmt(it.v / 2)}.`, `${fmt(w * it.v)} + ${fmt(it.v / 2)} = ${fmt(n * it.v)}.`]);
+}
+const qMine = (i, n) => qMineItem(MINE_SEED[i], n);
+const mineGen = () => { const it = pick(mine()); if (it.half && it.v % 2 === 0 && it.lo < 100 && Math.random() < .35) return qMineItem(it, rnd(Math.max(2, it.lo), Math.max(2, Math.min(it.hi, 98))) + .5);
+  return qMineItem(it, it.lo >= 100 ? 100 * rnd(Math.ceil(it.lo / 100), Math.max(Math.ceil(it.lo / 100), Math.floor(it.hi / 100))) : rnd(it.lo, Math.max(it.lo, Math.min(it.hi, 99)))); };
+function myBases() {
+  const b = [...new Set(mine().map(it => strip(it.v)[0]).filter(x => x >= 13 && x <= 99 && ![15, 16, 25].includes(x)))];
+  return b.length ? b : [19, 14, 35];
+}
+function qMyTab(key) {
+  const [b, m] = key.split('x').map(Number), [x, y] = Math.random() < .5 ? [b, m] : [m, b], t = tens(b), o = ones(b);
+  return Q('mytab', `${x} × ${y}`, b * m, [`Split ${b}: ${t} × ${m} = ${t * m}, and ${o} × ${m} = ${o * m}.`, `${t * m} + ${o * m} = ${b * m}.`], { key });
+}
+function qPct(kind, p, N) {
+  const t = N / 10, h = N / 100, x = p * h, F = fmt;
+  const L = p === 10 ? [`10% is a tenth: every digit moves one place down.`, `10% of ${F(N)} is ${F(t)}.`]
+    : p === 1 ? [`1% is a hundredth: strike two noughts.`, `1% of ${F(N)} is ${F(h)}.`]
+    : p === 50 ? [`50% is half.`, `Half of ${F(N)} is ${F(N / 2)}.`]
+    : p === 25 ? [`25% is a quarter: half, then half again.`, `Half of ${F(N)} is ${F(N / 2)}, and half of that is ${F(N / 4)}.`]
+    : p === 5 ? [`10% of ${F(N)} is ${F(t)}.`, `5% is half of that: ${F(t / 2)}.`]
+    : p === 20 ? [`10% of ${F(N)} is ${F(t)}.`, `20% is double that: ${F(2 * t)}.`]
+    : p === 15 ? [`10% of ${F(N)} is ${F(t)}, and 5% is half of that, ${F(t / 2)}.`, `${F(t)} + ${F(t / 2)} = ${F(x)}.`]
+    : p === 2 ? [`1% of ${F(N)} is ${F(h)}.`, `2% is double that: ${F(2 * h)}.`]
+    : p === 12 ? [`10% of ${F(N)} is ${F(t)}, and 2% is ${F(2 * h)} (1% doubled).`, `${F(t)} + ${F(2 * h)} = ${F(x)}.`]
+    : p === 18 ? [`20% of ${F(N)} is ${F(2 * t)} (10% doubled), and 2% is ${F(2 * h)} (1% doubled).`, `${F(2 * t)} − ${F(2 * h)} = ${F(x)}.`]
+    : [`10% of ${F(N)} is ${F(t)}.`, `30% is three of those: ${F(t)} × 3 = ${F(x)}.`];
+  if (kind === 'of') return Q('pct', `${p}% of ${F(N)}`, x, L);
+  return kind === 'less' ? Q('pct', `${F(N)} less ${p}%`, N - x, [...L, `Take it off: ${F(N)} − ${F(x)} = ${F(N - x)}.`]) : Q('pct', `${F(N)} plus ${p}%`, N + x, [...L, `Add it on: ${F(N)} + ${F(x)} = ${F(N + x)}.`]);
+}
+const pctGen = () => { const r = Math.random(), N = Math.random() < .6 ? rnd(2, 95) * 100 : rnd(2, 60) * 1000;
+  return r < .6 ? qPct('of', pick([10, 10, 5, 20, 15, 25, 50, 1, 2, 12, 18, 30]), N) : r < .8 ? qPct('less', pick([10, 20, 25, 15, 5, 50, 30]), N) : qPct('plus', pick([5, 12, 18, 10]), N); };
+function qSpot(kind, a, b, mode) {
+  const base = kind === 'mul' ? qMul2(a, b) : kind === 'zer' ? qZeros('m', a, 2, b, 1) : kind === 'add' ? qAdd2(a, b) : qSub2(a, b), ans = base.ans, F = fmt;
+  const shown = mode === 'x10' ? ans * 10 : mode === 'd10' ? ans / 10 : mode === 'ten' ? ans + 10 : mode === 'unit' ? ans + 2 : ans, work = base.how[base.how.length - 1];
+  const size = kind === 'mul' ? `Size first: ${near10(a)} × ${b} = ${near10(a) * b}, so about ${F(near10(a) * b)}.` : kind === 'zer' ? `Size first: ${a} × ${b} = ${a * b}, with three noughts: ${F(ans)}.` : `Size first: about ${F(near10(ans))}.`;
+  const last = kind === 'mul' ? `Last digits: ${ones(a)} × ${b} = ${ones(a) * b}, so the answer must end in ${ans % 10}.` : kind === 'add' ? `Last digits: ${ones(a)} + ${ones(b)} = ${ones(a) + ones(b)}, so the answer must end in ${ans % 10}.` : `Last digits: the answer must end in ${ans % 10}.`;
+  const how = mode === 'ok' ? [`The size fits and the last digit fits.`, `Worked through: ${work}`, `${F(shown)} is right.`]
+    : mode === 'x10' || mode === 'd10' ? [size, `The figure shown, ${F(shown)}, is ten times too ${mode === 'x10' ? 'big' : 'small'}: a slipped nought.`, `It should be ${F(ans)}. Wrong.`]
+    : mode === 'unit' ? [last, `The figure shown, ${F(shown)}, ends in ${shown % 10}.`, `It should be ${F(ans)}. Wrong.`]
+    : [`The size fits and the last digit fits, so work it through: ${work}`, `The figure shown, ${F(shown)}, is out by ten.`, `It should be ${F(ans)}. Wrong.`];
+  return Q('spot', `${base.text} = ${F(shown)}?`, shown === ans ? 1 : 0, how, { lab: { 1: 'Right', 0: 'Wrong' }, opts: [1, 0] });
+}
+const spotGen = () => { const k = pick(['mul', 'mul', 'zer', 'add', 'sub']), ok = Math.random() < .5;
+  if (k === 'mul') return qSpot('mul', not10(12, 99), rnd(3, 9), ok ? 'ok' : pick(['x10', 'unit', 'ten']));
+  if (k === 'zer') return qSpot('zer', rnd(2, 9), rnd(2, 9), ok ? 'ok' : pick(['x10', 'd10']));
+  if (k === 'add') return qSpot('add', rnd(12, 99), rnd(12, 99), ok ? 'ok' : pick(['ten', 'unit']));
+  const b = rnd(12, 88); return qSpot('sub', rnd(b + 3, 100), b, ok ? 'ok' : pick(['ten', 'unit'])); };
+const WORDS = { zero: 0, one: 1, two: 2, to: 2, too: 2, three: 3, four: 4, for: 4, five: 5, six: 6, seven: 7, eight: 8, ate: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+function parseHeard(alts, ans) { let first = null;
+  for (const a of alts || []) { const t = String(a).toLowerCase().replace(/(\d),(?=\d)/g, '$1'), nums = (t.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+    if (!nums.length) { const w = t.trim().split(/\s+/).filter(x => x in WORDS); if (w.length === 1) nums.push(WORDS[w[0]]); }
+    for (const n of nums) { if (Math.abs(n - ans) < 1e-9) return n; if (first == null) first = n; } }
+  return first; }
+// how a sum is read aloud for "listen and say"
+const speakText = t => t.replace(/(\d),(?=\d)/g, '$1').replace(/(\d)½/g, '$1 and a half').replace(/₹\s?(\d+)/g, '$1 rupees').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/−/g, ' minus ').replace(/\+/g, ' plus ').replace(/%/g, ' per cent').replace(/=/g, ' equals ').replace(/\s+/g, ' ').trim();
+// ---- added 1 Dec 2026: parts of a number (a third of, two thirds of, less a quarter)
+const PARTN = { 3: 'third', 4: 'quarter', 5: 'fifth', 10: 'tenth' }, COUNTN = ['', 'A', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+function qParts(kind, k, d, N) {
+  const q = N / d, F = fmt, one = `One ${PARTN[d]} of ${F(N)}: ${F(N)} ÷ ${d} = ${F(q)}.`;
+  if (kind === 'off') return Q('parts', `${F(N)} less a ${PARTN[d]}`, N - q, [one, `Take it off: ${F(N)} − ${F(q)} = ${F(N - q)}.`]);
+  return Q('parts', `${COUNTN[k]} ${PARTN[d]}${k > 1 ? 's' : ''} of ${F(N)}`, q * k, [one, k > 1 ? `${COUNTN[k]} of them: ${F(q)} × ${k} = ${F(q * k)}.` : `So a ${PARTN[d]} of ${F(N)} is ${F(q)}.`]);
+}
+const partsGen = () => { const d = pick([3, 3, 4, 4, 5, 10]), N = d * (Math.random() < .6 ? rnd(2, 30) * 10 : rnd(4, 40));
+  return Math.random() < .3 ? qParts('off', 1, d, N) : qParts('of', rnd(1, d === 10 ? 3 : d - 1), d, N); };
+const scene = (text, base, pre, post) => Q('day', text, base.ans, [...(pre || []), ...base.how, ...(post || [])]);
+const SC = {
+  trays: (n, k) => scene(`${n} trays, ${k} guavas in each. How many guavas?`, qMul2(n, k)),
+  wages: (n, w) => Q('day', `${n} workers at ₹${w} each for the day. The wage bill?`, n * w, [`Leave the two noughts out: ${n} × ${w / 100} = ${n * w / 100}.`, `Put them back: ₹${fmt(n * w)}.`]),
+  change: (note, x) => { if (note === 100) return scene(`The bill is ₹${x}. You hand over a ₹100 note. Change?`, qC100(x)); const h = Math.ceil(x / 100) * 100;
+    return Q('day', `The bill is ₹${x}. You hand over a ₹500 note. Change?`, 500 - x, [`Up to the next hundred: ${x} needs ${h - x}.`, `From ${h} up to 500 is ${500 - h}.`, `${500 - h} + ${h - x} = ${500 - x}.`]); },
+  split: (d, q) => { const b = qDiv2(q * d, d); return Q('day', `Dinner comes to ₹${fmt(q * d * 10)} for ${d} of you. Each pays?`, q * 10, [`Strike a nought: ${q * d} ÷ ${d}.`, ...b.how, `Put the nought back: ₹${q * 10} each.`]); },
+  plot: (a, r) => Q('day', `${fmt(a * 100)} sq ft at ₹${fmt(r * 1000)} a sq ft. How many lakh?`, a * r, [`Hundreds times thousands are lakhs.`, a > 10 && a % 10 ? `${tens(a)} × ${r} = ${tens(a) * r}, and ${ones(a)} × ${r} = ${ones(a) * r}.` : null, `${a} × ${r} = ${a * r}, so ₹${a * r} lakh.`]),
+  spray: (tank, m) => tank < 100 ? scene(`The label says ${m} ml per litre. The tank holds ${tank} litres. How many ml?`, qMul2(tank, m))
+    : Q('day', `The label says ${m} ml per litre. The tank holds ${tank} litres. How many ml?`, tank * m, [`Leave the two noughts out: ${tank / 100} × ${m} = ${tank * m / 100}.`, `Put them back: ${fmt(tank * m)} ml.`]),
+  cheaper: (a, b) => scene(`One stall asks ${a}, the next asks ${b}. How much cheaper is the second?`, qSub2(a, b)),
+  total: (a, b) => scene(`Two bills: ₹${a} and ₹${b}. Together?`, qAdd2(a, b)),
+  perkg: (kg, p) => Q('day', `${kg} kg sold for ₹${fmt(kg * p)}. Price per kg?`, p, [`Strike a nought from each: ${kg * p / 10} ÷ ${kg / 10}.`, `${kg / 10} × ${p} = ${kg * p / 10}, so ₹${p} a kg.`]),
+  boxes: (n, d) => scene(`${n} guavas, ${d} to a box. How many full boxes?`, qDiv2(n, d)),
+};
+const qDay = (name, ...p) => SC[name](...p);
+const not10 = (a, b) => { let n; do n = rnd(a, b); while (n % 10 === 0); return n; };
+
+// ---- small pictures for the lessons
+const tray = (big, small) => { const need = 10 - big, left = small - need; let h = '<div class="fig"><div class="tray">';
+  for (let i = 0; i < 10; i++) h += `<i class="${i < big ? 'a' : 'b'}"></i>`; h += '</div>';
+  if (left > 0) { h += '<div class="tray open">'; for (let i = 0; i < left; i++) h += '<i class="b"></i>'; h += '</div>'; }
+  return h + `<div class="cap"><span class="ka">${big}</span> and <span class="kb">${small}</span>: ${need} of the ${small} fill the tray${left > 0 ? `, ${left} left over` : ''}</div></div>`; };
+const trayTake = (t, b) => { const over = t - 10, rest = b - over; let h = '<div class="fig"><div class="tray open">';
+  for (let i = 0; i < over; i++) h += '<i class="x"></i>'; h += '</div><div class="tray">';
+  for (let i = 0; i < 10; i++) h += `<i class="${i < 10 - rest ? 'a' : 'x'}"></i>`;
+  return h + `</div><div class="cap">${t} take ${b}: the ${over} on top go first, then ${rest} from the tray. <span class="ka">${t - b}</span> stay.</div></div>`; };
+const rows = (r, c, cut) => { let h = `<div class="fig"><div class="rows" style="grid-template-columns:repeat(${c},16px)">`; for (let i = 0; i < r * c; i++) h += `<i class="${Math.floor(i / c) < cut ? 'a' : 'b'}"></i>`; return h + '</div>'; };
+const splitFig = (n, d) => `<div class="fig"><div class="split"><div class="a">${tens(n)} × ${d} = ${tens(n) * d}</div><div class="b">${ones(n)} × ${d} = ${ones(n) * d}</div></div><div class="cap">${n} × ${d} is the two boxes together: ${n * d}</div></div>`;
+
+// ---- the path. fast = thinking time (ms, to the first key) that counts as "came straight away" for that unit.
+const U = [
+{ id: 'add1', part: 'A', name: 'Fill the tray', line: 'Adding two digits: fill a tray of ten, count what is left over.', fast: 3000, facts: addFacts, build: qAdd1,
+  cards: [
+    ['A tray holds ten', `<p>Picture a fruit tray with ten pockets. Five pairs fill it exactly: <b>1 and 9, 2 and 8, 3 and 7, 4 and 6, 5 and 5</b>. Call them the friends of ten.</p>${tray(7, 3)}<p>Every other sum in this app leans on these five pairs.</p>`],
+    ['Fill the tray, then count what is left', `<p>8 + 5. Start with the bigger number, 8. The tray needs 2 more. Take those 2 from the 5, and 3 are left over.</p>${tray(8, 5)}<p>A full tray and 3: <b>13</b>. No counting on, no fingers.</p>`],
+    ['Why this way', `<p>"Ten and something" is a number you can say at once: ten and 3 is thirteen. So any sum that crosses ten becomes two tiny steps you already know.</p><p>After some days the answer starts arriving before the steps do. That is all "reflex" means here, and it is why nothing has to be memorised as a list.</p>`]],
+  ex: ['3+7', '5+8', '4+9', '6+7', '7+8', '5+6', '7+9'] },
+{ id: 'sub1', part: 'A', name: 'Take from the tray', line: 'Taking a digit from 11 to 18: empty the top first, then the tray.', fast: 3000, facts: subFacts, build: qSub1,
+  cards: [
+    ['Empty the top first', `<p>13 − 5. Thirteen is a full tray and 3 on top. Take the 3 on top first: now you have 10, and 2 still to take.</p>${trayTake(13, 5)}<p>Ten take 2 is <b>8</b>.</p>`],
+    ['The same fact, from the other side', `<p>8 + 5 = 13, so 13 − 5 = 8 and 13 − 8 = 5. These are not new facts. They are the adding facts met from the back.</p><p>Many people simply ask "5 and what make 13?". Either way is fine. Use whichever arrives first.</p>`]],
+  ex: ['13-5', '12-4', '15-7', '14-6', '11-3', '16-9', '17-8'] },
+{ id: 'dbl', part: 'A', name: 'Doubles and halves', line: 'Double or halve the tens first, then the units.', fast: 5000,
+  build: qDbl, gen: () => Math.random() < .5 ? qDbl('d', rnd(11, 50)) : qDbl('h', 2 * rnd(11, 50)),
+  cards: [
+    ['Double: big end first', `<p>Double 37. Tens first: double 30 is 60. Then the units: double 7 is 14. 60 and 14 is <b>74</b>.</p><p>Tens first, because the tens are most of the answer. After one step you already know it is "sixty-something or a bit more".</p>`],
+    ['Half: the same, backwards', `<p>Half of 74. Half of 70 is 35. Half of 4 is 2. 35 and 2 is <b>37</b>.</p><p>Watch the odd tens: half of 30, 50, 70 or 90 ends in a 5 (15, 25, 35, 45).</p>`],
+    ['Why these two matter', `<p>Doubling and halving do far more work than they look.</p><ul><li>Times 4 is double, twice.</li><li>Times 5 is ten times, then half.</li><li>A quarter is half of a half.</li><li>Your bargaining opener, "a fifty, a ten and a five" out of a hundred, is a half, a tenth and half the tenth.</li></ul><p>Make these two quick and a dozen other sums come free.</p>`]],
+  ex: [['d', 23], ['h', 48], ['d', 37], ['h', 74], ['d', 46], ['h', 90], ['d', 28]] },
+{ id: 'tab1', part: 'A', name: 'Tables 1: keep doubling', line: 'Times 2 is one double. Times 4 is two. 8 × 8 is three.', fast: 3000, facts: tabKeys.filter(k => tabGroup(k) === 1), build: qTab('tab1'),
+  cards: [
+    ['You are not going to memorise a table', `<p>Between 2 × 2 and 9 × 9 there are <b>36 facts</b> (6 × 7 and 7 × 6 are one fact, not two).</p><p>You will not learn them as a list. You will learn a few small rules that rebuild any of them in a step or two. Use a rule often enough and the answer starts arriving before the rule does.</p><p>Picture rows of trees: 4 × 7 is four rows of seven.</p>`],
+    ['Twos and fours: keep doubling', `<p>Two rows of 7: double 7, <b>14</b>. Four rows of 7: double again, <b>28</b>.</p>${rows(4, 7, 2)}<div class="cap">two rows are 14, the same again makes 28</div></div><p>So times 2 is one double and times 4 is two. 4 × 6: 6 → 12 → 24.</p>`],
+    ['And one eight', `<p>8 × 8 is three doubles: 8 → 16 → 32 → <b>64</b>.</p><p>The other eights are easier by a different rule, in the next two lessons.</p>`]],
+  ex: ['2x7', '4x6', '4x7', '2x8', '4x8', '8x8', '3x4'] },
+{ id: 'tab2', part: 'A', name: 'Tables 2: lean on ten', line: 'Times 5 is half of ten times. Times 9 is ten times, less one.', fast: 3000, facts: tabKeys.filter(k => tabGroup(k) === 2), build: qTab('tab2'),
+  cards: [
+    ['Ten times is free', `<p>Ten rows of anything is that number with a nought: ten 7s are 70. Two of the hardest-looking tables sit right next to ten.</p>`],
+    ['Fives: half of ten times', `<p>5 × 7: ten 7s are 70, and five is half of ten, so half of 70: <b>35</b>.</p><p>5 × 8: 80, half, 40. An odd number gives an answer ending in 5; an even number gives one ending in 0.</p>`],
+    ['Nines: ten times, less one', `<p>9 × 7: ten 7s are 70. Nine rows is one row fewer: 70 − 7 = 63.</p><p>9 × 8: 80 − 8 = 72.</p><p>A check that works for every nine in the table: the two digits of the answer add up to 9 (6 and 3, 7 and 2).</p>`]],
+  ex: ['5x7', '7x9', '5x8', '8x9', '5x6', '6x9', '9x9'] },
+{ id: 'tab3', part: 'A', name: 'Tables 3: the last nine', line: 'Threes: double and one more. Sixes: five and one more. Sevens: five and two.', fast: 3000, facts: tabKeys.filter(k => tabGroup(k) === 3), build: qTab('tab3'),
+  cards: [
+    ['Nine facts left', `<p>Doubling and leaning on ten have covered 27 of the 36 facts. Nine are left, and they are the ones people call hard: the threes, sixes and sevens.</p><p>Each is a fact you now have, plus one more row or two.</p>`],
+    ['Threes: double, and one more', `<p>3 × 7: double 7 is 14, and one more 7: 14 + 7 = 21.</p><p>3 × 8: 16 + 8 = 24.</p>`],
+    ['Sixes: five of them, and one more', `<p>6 × 7: five 7s are 35, and one more 7: 35 + 7 = 42.</p><p>6 × 8: 40 + 8 = 48. 6 × 6: 30 + 6 = 36.</p>`],
+    ['Sevens: five and two', `<p>Only two facts are left in the whole table.</p><p>7 × 7: five 7s are 35, two 7s are 14: 35 + 14 = 49.</p><p>7 × 8: five 8s are 40, two 8s are 16: 40 + 16 = 56. (Some people keep it as the run 5, 6, 7, 8: 56 is 7 × 8.)</p>`]],
+  ex: ['3x7', '6x7', '3x8', '6x8', '7x7', '7x8', '6x6'] },
+{ id: 'div1', part: 'A', name: 'Division: "times what?"', line: 'Dividing is the table read backwards: 42 ÷ 6 asks "6 times what makes 42?"', fast: 3000, facts: tabKeys, build: qDiv1,
+  cards: [
+    ['Dividing is the table read backwards', `<p>42 ÷ 6 asks: how many sixes make 42? You know 6 × 7 = 42, so the answer is <b>7</b>.</p><p>There is nothing new to learn: the same 36 facts, entered from the other end.</p>`],
+    ['One fact, four sums', `<p>6 × 7 = 42 gives you 7 × 6 = 42, 42 ÷ 6 = 7 and 42 ÷ 7 = 6.</p><p>If a division feels slow, the cure is its times fact, not more dividing.</p>`]],
+  ex: [['6x7', 6], ['4x8', 4], ['7x9', 9], ['5x6', 5], ['7x8', 7], ['3x9', 3], ['8x8', 8]] },
+{ id: 'c100', part: 'A', name: 'Change from a hundred', line: 'Tens digit up to 9, units digit up to 10, side by side.', fast: 5000,
+  build: qC100, gen: () => qC100(rnd(11, 99)),
+  cards: [
+    ['Change from a hundred-rupee note', `<p>A bill of 63 against a 100 note. Do not subtract. Take each digit up: the tens digit goes up to 9 (6 needs <b>3</b>), the units digit goes up to 10 (3 needs <b>7</b>). Side by side: <b>37</b>.</p>`],
+    ['Why 9, and then 10', `<p>The units fill a ten, and that ten is the missing one in the tens column, so the tens only have to reach 9.</p><p>Check it: 63 and 37. 60 and 30 make 90, and 3 and 7 make the last ten.</p><p>A round number is just tens: 100 − 60 = 40.</p>`],
+    ['Where it shows up', `<ul><li>Change from a note.</li><li>What is left of a hundred: 63 trees done out of 100, 37 to go.</li><li>The other side of any percentage: 18 in the hundred gone, 82 left.</li></ul>`]],
+  ex: [63, 40, 27, 85, 36, 71, 48] },
+{ id: 'add2', part: 'B', name: 'Add, big end first', line: 'Keep the first number whole. Add the tens of the second, then its units.', fast: 8000,
+  build: qAdd2, gen: () => qAdd2(rnd(12, 99), rnd(12, 99)),
+  cards: [
+    ['Big end first', `<p>School taught you to start from the units and carry. In the head that is the hard direction: you hold loose digits and build the answer backwards.</p><p>Go the way you count money, big notes first. 47 + 38: keep 47 whole, add the thirty (<b>77</b>), then the eight (<b>85</b>).</p>`],
+    ['One running number', `<p>At every moment you hold just one number: 47, then 77, then 85.</p><p>After the first step you already have a rough answer (seventy-something), which is often all a conversation needs.</p><p>The last small step is a fill-the-tray sum: 77 and 8 is 3 to reach 80, and 5 more.</p>`]],
+  ex: [[47, 38], [25, 43], [56, 27], [64, 19], [38, 45], [72, 56], [49, 36]] },
+{ id: 'run', part: 'B', name: 'Running totals', line: 'Three or four numbers: add the first two, then the next, holding one number.', fast: 12000,
+  build: qRun, gen: () => Math.random() < .75 ? qRun(rnd(12, 49), rnd(12, 49), rnd(12, 49)) : qRun(rnd(11, 30), rnd(11, 30), rnd(11, 30), rnd(11, 30)),
+  cards: [
+    ['One running number, again', `<p>23 + 45 + 18. Do not line them up. Add the first two (<b>68</b>), then the third (<b>86</b>).</p><p>At every moment you hold one number, exactly as in the last lesson.</p>`],
+    ['Where it shows up', `<p>A bill with three or four lines. The day's crates from three plots. Everything you have agreed to so far in a deal.</p><p>If two of the numbers end in friends of ten (a 7 and a 3), take those two together first: they make a round number.</p>`]],
+  ex: [[23, 45, 18], [34, 27, 15], [16, 48, 25], [52, 19, 24], [37, 26, 18], [45, 38, 12], [28, 33, 19, 14]] },
+{ id: 'sub2', part: 'B', name: 'Take away, big end first', line: 'Keep the first number whole. Take the tens of the second, then its units.', fast: 8000,
+  build: qSub2, gen: () => { const b = rnd(12, 88); return qSub2(rnd(b + 3, 100), b); },
+  cards: [
+    ['The same move, going down', `<p>83 − 47: keep 83 whole, take the forty (<b>43</b>), then the seven (<b>36</b>). One running number again: 83, 43, 36.</p>`],
+    ['The last step is a tray sum', `<p>43 take 7 is the take-from-the-tray move: take 3 to reach 40, then 4 more: 36.</p><p>If that small step is slow, it is the single-digit facts that need the practice, not this move.</p>`],
+    ['Or count up, like a shopkeeper', `<p>For the gap between two prices, counting up is sometimes quicker: from 47, 3 makes 50, and 33 more makes 83. 3 + 33 = 36.</p><p>Same answer. Use whichever arrives first. The working shown in practice is the take-away one.</p>`]],
+  ex: [[83, 47], [68, 25], [72, 38], [95, 49], [61, 27], [100, 36], [54, 16]] },
+{ id: 'up', part: 'B', name: 'Count up', line: 'The gap between two numbers: up to the next ten, then on to the target.', fast: 8000,
+  build: qUp, gen: () => { const b = not10(12, 88); return qUp(Math.random() < .2 ? 100 : rnd(Math.ceil(b / 10) * 10 + 1, 100), b); },
+  cards: [
+    ['Count up, like a shopkeeper', `<p>How far from 47 to 83? Do not take away. Step up to the next ten: 47 up to 50 is <b>3</b>. Then 50 up to 83 is <b>33</b>. 3 + 33 = 36.</p>`],
+    ['When this beats taking away', `<p>Whenever the question is a gap: the difference between two prices, change from a note, how many more crates to fill the lorry, days left.</p><p>Taking away suits "I had 83 and 47 went". Counting up suits "how far from 47 to 83". The number is the same, so use the one the question sounds like.</p>`]],
+  ex: [[83, 47], [70, 36], [92, 58], [100, 64], [65, 27], [81, 43], [96, 39]] },
+{ id: 'round', part: 'B', name: 'Go round, then fix', line: 'A number ending in 8 or 9: use the round number, then correct.', fast: 8000,
+  build: qRound, gen: () => { const b = rnd(1, 8) * 10 + pick([8, 9]); return Math.random() < .5 ? qRound('+', rnd(12, 99), b) : qRound('-', rnd(b + 4, 100), b); },
+  cards: [
+    ['Eights and nines are nearly round', `<p>46 + 39: add 40 instead (86). That was one too many, so take one off: <b>85</b>.</p><p>The round number is easy to add. The fix at the end is tiny.</p>`],
+    ['Taking away: give back', `<p>83 − 48: take 50 instead (33). You took 2 too many, so give 2 back: <b>35</b>.</p><p>The trap is the direction of the fix. Say it in words: "I took too many, so I give back."</p>`],
+    ['When to use it', `<p>Only when the number ends in 8 or 9, and for prices like 99 or 199. Otherwise big end first is just as quick, and one habit is better than two.</p>`]],
+  ex: [['+', 46, 39], ['-', 83, 48], ['+', 57, 28], ['-', 72, 19], ['+', 35, 49], ['-', 91, 38], ['+', 64, 18]] },
+{ id: 'mul2', part: 'B', name: 'Multiply: split it', line: 'Two digits times one: tens part first, then the units part, then add.', fast: 8000,
+  build: qMul2, gen: () => qMul2(not10(12, 99), rnd(2, 9)),
+  cards: [
+    ['Split it, big end first', `<p>47 × 6. Split 47 into 40 and 7. Forty sixes: 4 × 6 is 24, so 240. Seven sixes: 42. 240 and 42: <b>282</b>.</p>${splitFig(47, 6)}`],
+    ['Three things you already have', `<p>A table fact with a nought (240), a table fact (42), and a big-end-first addition. Nothing new, only the order.</p><p>Say the big part first and you have a rough answer at once: "two hundred and forty-something... 282".</p>`],
+    ['In the field', `<p>47 trays of 6. 23 workers for 8 days. 36 crates at 9 kg. Most everyday multiplying is a two-digit number times a single digit.</p>`]],
+  ex: [[47, 6], [23, 4], [36, 7], [58, 3], [64, 8], [29, 5], [75, 6]] },
+{ id: 'tab4', part: 'B', name: 'Five bigger tables', line: '11, 12, 15, 16 and 25 times a digit: ten of them, and the rest.', fast: 4000, facts: bigKeys, build: qBig,
+  cards: [
+    ['Five tables worth owning', `<p>Elevens, twelves, fifteens, sixteens and twenty-fives turn up all the time: dozens, a 15 or 16-litre tank, 25 kg bags, a quarter of a hundred.</p><p>Each is ten of them plus a bit, which is the split you already know. Met often enough, they stop needing the split.</p>`],
+    ['Ten of them, and the rest', `<p>12 × 7: ten 7s are 70, two more 7s are 14: 70 + 14 = 84.</p><p>16 × 4: 40 + 24 = 64.</p><p>11 × 8: 80 + 8 = 88.</p>`],
+    ['Fifteen and twenty-five', `<p>15 × 6: ten 6s are 60, and half as many again is 30: 60 + 30 = 90.</p><p>25 × 8: a hundred 8s are 800, and twenty-five is a quarter of a hundred, so halve twice: 800 → 400 → 200.</p>`]],
+  ex: ['12x7', '16x4', '15x6', '25x8', '11x8', '12x9', '16x5'] },
+{ id: 'sq', part: 'B', extra: true, name: 'A number times itself', line: 'Teens: add the unit, a nought, plus the unit squared. Ends in 5: digit times the next, then 25.', fast: 5000, facts: sqKeys, build: qSq,
+  cards: [
+    ['A teen times itself', `<p>13 × 13. Add the unit to the number: 13 + 3 = 16. Put a nought on: 160. Then the unit times itself: 3 × 3 = 9. 160 + 9 = 169.</p><p>Why it works: 13 × 13 is thirteen tens and thirteen threes. Thirteen threes are 30 and 9. The 30 joins the 130 to make 160, and the 9 is what is left.</p>`],
+    ['Ends in 5, times itself', `<p>35 × 35. Take the tens digit, 3, times the next number up: 3 × 4 = 12. Put 25 on the end: <b>1,225</b>.</p><p>65 × 65: 6 × 7 = 42, so <b>4,225</b>.</p>`],
+    ['Why bother', `<p>Square plots, and landmarks. Once 15 × 15 = 225 and 25 × 25 = 625 are yours, the sums next to them are one small step away: 15 × 16 is 225 and one more 15.</p>`]],
+  ex: ['13', '35', '17', '65', '14', '85', '19'] },
+{ id: 'div2', part: 'B', name: 'Divide: tens of them first', line: 'Take out ten (or twenty) of them, then see how many more fit.', fast: 8000,
+  build: qDiv2, gen: () => { const d = rnd(3, 9), q = rnd(11, Math.floor(100 / d)), r = Math.random() < .3 ? rnd(1, d - 1) : 0; return qDiv2(q * d + r <= 100 ? q * d + r : q * d, d); },
+  cards: [
+    ['Take out the tens of them first', `<p>84 ÷ 7. Ten sevens are 70. Take them out: 14 left. 14 is two more sevens. Ten and two: <b>12</b>.</p>`],
+    ['It is the split, backwards', `<p>Multiplying 12 × 7 you built 70 and 14. Dividing, you take the 70 out and see the 14.</p><p>For a bigger answer take out twenty of them. 96 ÷ 4: twenty fours are 80, the 16 left is four more: 24.</p>`],
+    ['When it does not go exactly', `<p>85 ÷ 7: ten sevens are 70, 15 left, two more sevens are 14, and 1 is left over. Twelve whole times, one over.</p><p>In real life that is usually the answer you want: 85 guavas in boxes of 7 fill 12 boxes.</p>`]],
+  ex: [[84, 7], [96, 4], [72, 6], [91, 7], [85, 7], [78, 3], [96, 8]] },
+{ id: 'frac', part: 'B', name: 'Division that ends in a part', line: 'Left over after ÷ 2, 4, 5 or 10: name it as a half, quarters or tenths.', fast: 8000, dec: true,
+  build: qFrac, gen: () => { const d = pick([2, 4, 4, 5, 5, 10]); let n; do n = rnd(d === 10 ? 11 : d + 1, 99); while (n % d === 0); return qFrac(n, d); },
+  cards: [
+    ['Name the part', `<p>7 ÷ 2 is 3 and a half: <b>3.5</b>. Earlier you said "3 whole times, 1 over". With money and weights the left-over is a part of one: a half, a quarter, some tenths.</p>`],
+    ['Four parts to own', `<ul><li><b>÷ 2:</b> one left over is a half, point 5.</li><li><b>÷ 4:</b> one left is a quarter (point 25), two is a half (point 5), three is three quarters (point 75).</li><li><b>÷ 5:</b> each one left over is two tenths: point 2, point 4, point 6, point 8.</li><li><b>÷ 10:</b> the units digit becomes the tenths: 27 ÷ 10 = 2.7.</li></ul>`],
+    ['Type the point', `<p>The keypad has a decimal point for this lesson.</p><p>30 ÷ 4: seven fours are 28, 2 left over, and 2 out of 4 is a half: <b>7.5</b>.</p>`]],
+  ex: [[7, 2], [30, 4], [27, 10], [13, 5], [9, 4], [45, 2], [23, 4]] },
+{ id: 'short', part: 'B', name: 'Short cuts by doubling', line: '× 4 and ÷ 4 are two doubles or two halves. × 5 and ÷ 5 go through ten.', fast: 8000,
+  build: qShort, gen: () => { const k = pick(['x4', 'x5', '/4', '/5']); return qShort(k, k === 'x4' ? rnd(12, 49) : k === 'x5' ? rnd(12, 98) : k === '/4' ? 4 * rnd(6, 25) : 5 * rnd(7, 20)); },
+  cards: [
+    ['Four and a quarter', `<p>36 × 4: double (72), double again (<b>144</b>).</p><p>92 ÷ 4: half (46), half again (<b>23</b>). A quarter of anything is half of its half.</p>`],
+    ['Five is half of ten', `<p>46 × 5: ten times is 460, and half of that is <b>230</b>.</p><p>The other way, 85 ÷ 5: double it (170) and take a tenth: <b>17</b>. Both swap an awkward five for a ten and a two.</p>`],
+    ['When to reach for these', `<p>Whenever the other number is 4 or 5, or you want a quarter or a fifth of something: a fifth off her price, a quarter share, 5 kg packs. Otherwise split it, as in the lesson before.</p>`]],
+  ex: [['x4', 36], ['/4', 92], ['x5', 46], ['/5', 85], ['x4', 27], ['x5', 38], ['/4', 68]] },
+{ id: 'rough', part: 'C', name: 'Rough first', line: 'Round both to the nearest ten, multiply the front digits, put the noughts back.', fast: 8000, near: true,
+  build: qRough, gen: () => { for (;;) { const a = not10(21, 99), b = not10(21, 99), e = near10(a) * near10(b); if (Math.abs(e - a * b) / (a * b) <= .15) return qRough(a, b); } },
+  cards: [
+    ['A rough answer first, always', `<p>Before any exact sum with two big numbers, get the size. 47 × 38: call it 50 × 40. Five fours are 20, put the two noughts back: <b>2,000</b>.</p><p>That took two seconds and it is close to the truth (1,786).</p>`],
+    ['Which way is it off?', `<p>You rounded both numbers up, so 2,000 is a bit high. "A bit under 2,000" is a better answer than "2,000".</p><p>If one goes up and one goes down, the errors mostly cancel: 42 × 68 as 40 × 70 is 2,800, and the exact figure is 2,856.</p>`],
+    ['Why near enough is the skill', `<p>In a meeting or at a stall nobody needs 1,786. They need to know whether it is two thousand or twenty thousand, and you need to notice when someone's figure is out by a nought.</p><p>Here any answer within about a fifth of the exact one counts, and the exact figure is shown each time.</p>`]],
+  ex: [[47, 38], [42, 68], [53, 29], [76, 24], [31, 88], [64, 57], [83, 39]] },
+{ id: 'mul22', part: 'C', name: 'Two digits times two digits', line: 'Size first. Then split the second number: tens part, units part, add.', fast: 25000,
+  build: qMul22, gen: () => { const l = (S.sk.mul22 && S.sk.mul22.lvl) || 1; return l === 1 ? qMul22(not10(12, 29), rnd(11, 19)) : l === 2 ? qMul22(not10(12, 49), not10(12, 49)) : qMul22(not10(12, 99), not10(12, 99)); },
+  cards: [
+    ['The same split, twice', `<p>23 × 14. Size first: more than 23 × 10 = 230, less than 23 × 20 = 460.</p><p>Split the second number. 23 × 10 is 230. 23 × 4 is 92. 230 + 92 = 322.</p>`],
+    ['What to hold', `<p>The only hard part is keeping the first piece (230) in mind while you work out the second (92). Say the first piece to yourself, in words, before you start the second.</p><p>With a pen handy, jot that one number down. There is no prize for not writing.</p>`],
+    ['Honest about speed', `<p>This one never becomes a reflex for anybody. Quick people have reflex pieces and one fixed route, nothing more.</p><p>Aim for the rough answer at once and the exact one in a few breaths. The cases start small (teens) and grow as you get them right.</p>`]],
+  ex: [[23, 14], [31, 12], [25, 16], [42, 13], [36, 21], [47, 38], [54, 26]] },
+{ id: 'div22', part: 'C', extra: true, name: 'How many times does it go?', line: 'Dividing by two digits: guess with round numbers, check with a split sum.', fast: 15000,
+  build: qDiv22, gen: () => { const d = not10(11, 45), q = rnd(2, Math.min(8, Math.floor(100 / d))), r = Math.random() < .4 ? 0 : rnd(0, d - 1); return qDiv22(q * d + r <= 100 ? q * d + r : q * d, d); },
+  cards: [
+    ['A guess and a check', `<p>How many 24s in 90? 24 is near 25, and four 25s are 100, so try 3. 3 × 24 = 72. A fourth would make 96, which is too many.</p><p>Three whole times, and 18 over.</p>`],
+    ['The check is a split sum', `<p>3 × 24 is the split move: 60 and 12. So this lesson adds nothing new. It puts the earlier moves to work.</p><p>Typical use: how many 16-litre tanks from 100 litres; how many 12s in 90; how many 35-rupee items for a hundred.</p>`]],
+  ex: [[90, 24], [92, 23], [85, 17], [100, 16], [75, 25], [96, 32], [80, 13]] },
+{ id: 'zeros', part: 'D', name: 'Put the noughts back', line: 'Do the sum on the front digits. Handle the noughts separately.', fast: 12000,
+  build: qZeros, gen: () => { const k = pick(['m', 'm', 'd', 'd', 'a', 'l']);
+    if (k === 'm') { const i = rnd(1, 3), j = rnd(0, 4 - i > 2 ? 2 : 4 - i); return qZeros('m', Math.random() < .7 ? rnd(2, 9) : not10(12, 25), i, rnd(2, 9), j); }
+    if (k === 'd') { const j = rnd(1, 2); return qZeros('d', rnd(2, 9), rnd(2, 9), j + rnd(0, 2), j); }
+    if (k === 'a') { const a = rnd(12, 99), b = rnd(12, 99); return Math.random() < .5 ? qZeros('a', '+', a, b) : qZeros('a', '-', Math.max(a, b) + 3, Math.min(a, b)); }
+    return qZeros('l', Math.random() < .6 ? rnd(2, 9) : not10(11, 25), rnd(2, 9)); },
+  cards: [
+    ['Real numbers are small numbers with noughts on', `<p>4,700 a square foot. 850 square feet. 12 lakh. 3 crore. The sums on a farm or in a land deal are the sums you have just practised, with noughts on the end.</p><p>Do the sum on the front digits. Handle the noughts separately.</p>`],
+    ['Count them, put them back', `<p>400 × 30: 4 × 3 = 12. Three noughts were left out. Put them back: <b>12,000</b>.</p><p>Dividing, strike the same number of noughts from both: 3,600 ÷ 40 becomes 360 ÷ 4, which is <b>90</b>.</p>`],
+    ['Hundreds times thousands are lakhs', `<p>A lakh has five noughts. Hundreds (two) times thousands (three) make five.</p><p>So 1,200 sq ft at 4,000 a foot is 12 × 4 = 48: <b>48 lakh</b>, with no long row of noughts to count. A hundred lakh is a crore.</p>`],
+    ['The size check', `<p>A slipped nought is the costliest mistake in arithmetic, and a common one. Front digits right in your head, noughts right by counting: that is what lets you catch it in someone else's figure while they are still talking.</p>`]],
+  ex: [['m', 4, 2, 3, 1], ['d', 9, 4, 2, 1], ['m', 7, 1, 6, 2], ['l', 12, 4], ['a', '+', 47, 38], ['d', 7, 6, 3, 2], ['l', 15, 6]] },
+{ id: 'parts', part: 'D', name: 'Parts: thirds, quarters, fifths', line: 'Find one part by dividing. Then take as many parts as you need, or take one off.', fast: 10000,
+  build: qParts, gen: partsGen,
+  cards: [
+    ['A part is a division', `<p>A third of 240: cut it into three equal parts. 240 ÷ 3 = 80.</p><p>A quarter is ÷ 4 (half, then half again). A fifth is ÷ 5 (double, then a tenth). A tenth moves every digit one place down.</p>`],
+    ['Several parts: find one first', `<p>Two thirds of 240: one third is 80, so two of them: 80 × 2 = 160.</p><p>Always find one part first, then count how many of them you want. It is the same order every time, so there is nothing to choose.</p>`],
+    ['A part off', `<p>360 less a quarter: a quarter is 90, so 360 − 90 = 270.</p><p>Worth knowing: a third off leaves two thirds. A quarter off leaves three quarters. A fifth off leaves four fifths.</p><p>So "a fifth under her price" and "four fifths of her price" are the same number. Use whichever you can do faster.</p>`]],
+  ex: [['of', 1, 3, 240], ['of', 1, 4, 360], ['of', 2, 3, 240], ['of', 3, 4, 200], ['off', 1, 4, 360], ['of', 2, 5, 150], ['off', 1, 3, 450]] },
+{ id: 'pct', part: 'D', name: 'Per cent', line: 'So many in each hundred. Build every per cent from a tenth and a hundredth.', fast: 10000,
+  build: qPct, gen: pctGen,
+  cards: [
+    ['Per cent means "in each hundred"', `<p>15% is 15 out of every 100. So 15% of 300 is 15 from each of the three hundreds: <b>45</b>.</p><p>Picture the amount as a pile of hundred-rupee notes, and take so many rupees from each note. This is your own "a fifty, a ten and a five" idea, used on any amount.</p>`],
+    ['Two anchors: a tenth and a hundredth', `<p><b>10%</b>: move every digit one place down. 10% of 4,500 is 450.</p><p><b>1%</b>: strike two noughts. 1% of 4,500 is 45.</p><p>Almost every other per cent is built from these two.</p>`],
+    ['Build the rest', `<ul><li><b>5%</b> is half of 10%. <b>20%</b> is double 10%.</li><li><b>15%</b> is 10% and 5% together.</li><li><b>25%</b> is half, then half again. <b>50%</b> is half.</li><li><b>2%</b> is double 1%. <b>12%</b> is 10% and 2%.</li><li><b>18%</b> (GST) is 20% less 2%.</li></ul><p>18% of 4,500: 20% is 900 and 2% is 90, so 900 − 90 = 810.</p>`],
+    ['Off and on', `<p>A price less 15%: find the 15%, then take it away. 1,200 less 15%: 10% is 120, 5% is 60, so 180 comes off: 1,200 − 180 = 1,020.</p><p>Adding GST or a commission is the same sum, added on.</p>`]],
+  ex: [['of', 10, 4500], ['of', 5, 800], ['of', 15, 1200], ['of', 25, 3600], ['of', 18, 4500], ['less', 20, 2500], ['plus', 12, 5000]] },
+{ id: 'spot', part: 'D', name: 'Catch the wrong figure', line: 'Two quick checks: is the size right, and is the last digit right?', fast: 8000, tapOnly: true,
+  build: qSpot, gen: spotGen,
+  cards: [
+    ['Most wrong figures are wrong in one of two ways', `<p>Out by a nought, or a slip in one digit. You do not need to redo the whole sum to catch either. Two quick checks do it, and they are quick enough to run while the other person is still talking.</p>`],
+    ['Check one: the size', `<p>Someone says 47 × 6 is 2,820. Fifty sixes are 300. So 2,820 is ten times too big.</p><p>A rough answer takes two seconds and catches every slipped nought.</p>`],
+    ['Check two: the last digit', `<p>Someone says 47 × 6 is 284. Only the last digits decide the last digit: 7 × 6 = 42, so the answer must end in 2. 284 ends in 4, so it is wrong.</p><p>The same works for adding: 47 + 38 must end in 5, because 7 + 8 = 15.</p>`],
+    ['What the checks miss', `<p>A figure can pass both and still be wrong, for instance out by ten in the middle. The checks tell you when a figure is certainly wrong. For anything that matters, a figure that passes still gets worked through.</p>`]],
+  ex: [['mul', 47, 6, 'x10'], ['mul', 36, 7, 'ok'], ['mul', 58, 4, 'unit'], ['zer', 4, 3, 'd10'], ['add', 47, 38, 'ok'], ['sub', 83, 47, 'ten'], ['mul', 64, 8, 'unit']] },
+{ id: 'day', part: 'D', name: 'From your day', line: 'Scenes from a normal day. Name the move first, then do it.', fast: 15000,
+  build: qDay, gen: () => { const k = pick(Object.keys(SC));
+    if (k === 'trays') return SC.trays(not10(12, 48), rnd(6, 9));
+    if (k === 'wages') return SC.wages(rnd(6, 24), pick([400, 500, 600, 700]));
+    if (k === 'change') return Math.random() < .5 ? SC.change(100, rnd(11, 99)) : SC.change(500, not10(11, 48) * 10);
+    if (k === 'split') { const d = rnd(3, 8); return SC.split(d, rnd(11, Math.floor(100 / d))); }
+    if (k === 'plot') return SC.plot(Math.random() < .5 ? rnd(4, 9) : not10(11, 25), rnd(3, 9));
+    if (k === 'spray') return SC.spray(pick([15, 16, 25, 200, 500]), rnd(2, 5));
+    if (k === 'cheaper') { const b = rnd(12, 88); return SC.cheaper(rnd(b + 3, 99), b); }
+    if (k === 'total') return SC.total(rnd(12, 99), rnd(12, 99));
+    if (k === 'perkg') return SC.perkg(pick([20, 30, 40, 50]), 5 * rnd(5, 19));
+    const d = rnd(3, 9), q = rnd(11, Math.floor(100 / d)), r = rnd(0, d - 1); return SC.boxes(q * d + r <= 100 ? q * d + r : q * d, d); },
+  cards: [
+    ['Same moves, real clothes', `<p>Nothing new from here on. Each question is a scene from a normal day, and the first job is to see which move it is: a split, change from a note, noughts to put back.</p><p>Naming the move is half the speed.</p>`],
+    ['Rough answer first, out loud', `<p>In a real conversation, say the rough figure first ("about four and a half thousand") and firm it up while the other person is still talking.</p><p>This is the habit that pays: it keeps you in the conversation while you check.</p>`]],
+  ex: [['trays', 24, 6], ['change', 100, 63], ['wages', 14, 500], ['plot', 12, 4], ['split', 7, 12], ['spray', 16, 3], ['cheaper', 85, 58]] },
+{ id: 'mytab', part: 'D', name: 'Your own tables', line: 'The numbers you meet every week, times 2 to 9, until they are reflex.', fast: 4000, own: true, get facts() { return myBases().flatMap(b => [2, 3, 4, 5, 6, 7, 8, 9].map(m => b + 'x' + m)); }, build: qMyTab,
+  cards: [
+    ['A short list that is yours', `<p>Research on adults is clear on one thing: drilling a specific product makes that product fast. In one study, two days of practice on ten two-digit products was enough.</p><p>So the best list to drill is not a textbook's. It is the handful of numbers you meet every week: a crate price, a rate per kg, a tank size.</p>`],
+    ['Built from "My numbers"', `<p>This lesson takes the front digits of each figure on your My numbers screen (a ₹1,900 crate gives 19; ₹35 a kg gives 35) and practises them times 2 to 9.</p><p>19 × 4: split it. 10 × 4 = 40 and 9 × 4 = 36: 40 + 36 = 76. So four crates are ₹7,600.</p><p>Change the list to your real figures and this lesson changes with it.</p>`]],
+  ex: ['19x4', '35x6', '14x7', '19x8', '35x3', '14x9', '35x8'] },
+{ id: 'mine', part: 'D', name: 'Your own numbers', line: 'Counts times your own rates. Front digits first, then the noughts.', fast: 15000, own: true,
+  build: qMine, gen: mineGen,
+  cards: [
+    ['Practise the real thing', `<p>You get better at exactly what you practise, and not much else. So these sums use your own rates and your own usual quantities, taken from the My numbers screen.</p><p>The list starts with a few figures from your orchard playbook. Replace them with the real ones: wage per day, crate weight, tank size, rate per kg, price per square foot.</p>`],
+    ['The same moves', `<p>24 crates at 20 kg each: leave the nought out, 24 × 2 = 48, put it back: 480 kg.</p><p>6 crates at ₹1,900: 19 × 6 is 60 + 54 = 114, and two noughts back: ₹11,400.</p>`]],
+  ex: [[0, 24], [1, 6], [3, 40], [4, 300], [2, 12], [5, 8], [0, 65]] },
+];
+U.sort((a, b) => (a.extra ? 1 : 0) - (b.extra ? 1 : 0)); U.forEach(u => { if (u.extra) u.part = 'E'; });   // extras go last, out of the main path
+const MAIN = U.filter(u => !u.extra).length;
+const UX = {}; U.forEach((u, i) => { UX[u.id] = u; u.i = i; });
+const PARTS = { A: ['The alphabet', 'small facts that should arrive with no steps'], B: ['One breath', 'two small steps, a few seconds'], C: ['A few breaths', 'a rough answer at once, the exact one a little later'], D: ['Real numbers', 'the same sums with noughts and rupees on'], E: ['Extras', 'optional: open these only if you want them'] };
+const mk = (unit, a) => unit.build(...[].concat(a));
+
+// ====================================================================================================================
+// Progress: saved on the device first, synced to the claude.ai account when the page runs there.
+// ====================================================================================================================
+let S = { v: 1, learn: {}, f: {}, sk: {}, days: {}, updated: 0 };
+const LS = (() => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { return null; } })();
+try { const raw = LS && LS.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
+let db = null, uid = null, syncNote = 'Progress is saved on this device.';
+function merge(a, b) {
+  const o = { v: 1, learn: Object.assign({}, b.learn, a.learn), f: Object.assign({}, a.f), sk: Object.assign({}, a.sk), days: Object.assign({}, a.days), updated: Math.max(a.updated || 0, b.updated || 0) };
+  for (const [k, v] of Object.entries(b.f || {})) if (!o.f[k] || (v.n || 0) > (o.f[k].n || 0)) o.f[k] = v;
+  for (const [k, v] of Object.entries(b.sk || {})) if (!o.sk[k] || (v.n || 0) > (o.sk[k].n || 0)) o.sk[k] = v;
+  for (const [k, v] of Object.entries(b.days || {})) o.days[k] = Math.max(o.days[k] || 0, v);
+  o.mine = ((a.updated || 0) >= (b.updated || 0) ? a.mine : b.mine) || a.mine || b.mine; o.setN = a.setN || b.setN; o.qf = (a.updated || 0) >= (b.updated || 0) ? a.qf : b.qf;
+  o.hist = {}; for (const src of [a.hist || {}, b.hist || {}]) for (const [d, us] of Object.entries(src)) { const day = o.hist[d] || (o.hist[d] = {}); for (const [u, e] of Object.entries(us)) if (!day[u] || e[0] > day[u][0]) day[u] = e; }
+  return o;
+}
+let saveTimer = null;
+function save() {
+  S.updated = Date.now();
+  try { LS && LS.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => { if (!db || !uid) return; try { await db.doc('data/users/' + uid + '/headsums').set({ kind: 'headsums', state: JSON.stringify(S) }); } catch (e) { syncNote = 'Could not sync just now. Progress is saved on this device.'; } }, 800);
+}
+const fkey = (u, k) => u + ':' + k;
+function fStat(u, k) {
+  const f = S.f[fkey(u, k)]; if (!f || !f.n) return 'new';
+  if (f.r && f.r.length >= 3 && f.r.every(x => x[1]) && new Set(f.r.map(x => x[0])).size >= 2) return 'reflex';
+  return f.s >= 3 ? 'steady' : 'learning';
+}
+function skStat(u) {
+  const k = S.sk[u]; if (!k || !k.h.length) return 'new';
+  const h = k.h.slice(-20), t = k.h.slice(-10);
+  if (h.length >= 20 && h.filter(x => x[0]).length >= 18 && h.filter(x => x[1]).length >= 14 && new Set(h.map(x => x[2])).size >= 2) return 'reflex';
+  return t.length >= 10 && t.filter(x => x[0]).length >= 8 ? 'steady' : 'learning';
+}
+const unlocked = unit => unit.extra ? !!S.learn.mul2 : (unit.i === 0 || !!S.learn[U[unit.i - 1].id]);
+const answers = unit => unit.facts ? unit.facts.reduce((n, k) => n + ((S.f[fkey(unit.id, k)] || {}).n || 0), 0) : ((S.sk[unit.id] || {}).n || 0);
+function uStat(unit) { // locked | learn | new | learning | steady | reflex
+  if (!unlocked(unit)) return { st: 'locked', text: 'Locked' };
+  if (!S.learn[unit.id]) return { st: 'learn', text: 'Lesson' };
+  if (unit.facts) { const c = { new: 0, learning: 0, steady: 0, reflex: 0 }; unit.facts.forEach(k => c[fStat(unit.id, k)]++); const n = unit.facts.length;
+    if (c.reflex === n) return { st: 'reflex', text: 'Reflex', c, pct: 100 }; if (c.new === n) return { st: 'new', text: 'Practise', c };
+    const strong = c.steady + c.reflex, pts = unit.facts.reduce((t, k) => t + Math.min(3, (S.f[fkey(unit.id, k)] || {}).s || 0), 0);
+    return { st: strong === n ? 'steady' : 'learning', text: strong ? strong + ' of ' + n + ' steady' : (n - c.new) + ' of ' + n + ' met', c, pct: Math.round(100 * pts / (3 * n)) }; }
+  const s = skStat(unit.id), h = ((S.sk[unit.id] || {}).h || []).slice(-20); return { st: s, text: { new: 'Practise', learning: 'Practising', steady: 'Steady', reflex: 'Fluent' }[s], pct: s === 'reflex' ? 100 : Math.round(100 * h.filter(x => x[0]).length / 20) };
+}
+// a day-by-day tally per lesson (answers, right, straight away, thinking ms of the right ones): the before-and-after record
+function tally(u, ok, fast, ms) { const d = dayStr(), H = S.hist || (S.hist = {}), day = H[d] || (H[d] = {}), e = day[u] || (day[u] = [0, 0, 0, 0]); e[0]++; if (ok) { e[1]++; e[3] += Math.min(30000, Math.round(ms || 0)); } if (fast) e[2]++; }
+function span(u, fromEnd) { const days = Object.keys(S.hist || {}).sort(); if (fromEnd) days.reverse(); const t = { n: 0, ok: 0, f: 0, ms: 0, days: 0, all: 0 };
+  for (const d of days) { const e = S.hist[d][u]; if (!e) continue; t.days++; t.all += e[0]; if (t.n < 10) { t.n += e[0]; t.ok += e[1]; t.f += e[2]; t.ms += e[3]; } } return t.n ? t : null; }
+function record(q, ok, fast, helped, ms) {
+  const d = dayStr(); tally(q.u, ok && !helped, fast, ms);
+  if (q.key) { const id = fkey(q.u, q.key), f = S.f[id] || (S.f[id] = { n: 0, s: 0, r: [], m: 0 }); f.n++; f.l = Date.now();
+    if (ok && !helped) { f.s++; f.r.push([d, fast ? 1 : 0]); f.r = f.r.slice(-3); } else { f.s = 0; f.r = []; if (!ok && !helped) f.m++; } }
+  else { const k = S.sk[q.u] || (S.sk[q.u] = { n: 0, h: [], lvl: 1, lc: 0 }); k.n++; k.lc = (k.lc || 0) + 1; k.h.push([ok && !helped ? 1 : 0, fast ? 1 : 0, d]); k.h = k.h.slice(-30); }
+}
+function wpick(items) { let t = 0; for (const x of items) t += x[1]; let r = Math.random() * t; for (const x of items) { r -= x[1]; if (r <= 0) return x; } return items[items.length - 1]; }
+function pickFact(unit, used, nl) {
+  const w = unit.facts.filter(k => !used.has(fkey(unit.id, k))).map(k => { const st = fStat(unit.id, k), f = S.f[fkey(unit.id, k)] || {};
+    return [k, st === 'new' ? (nl.n > 0 ? 3 : .01) : st === 'learning' ? (f.m ? 8 : 5) : st === 'steady' ? 2 : (Date.now() - (f.l || 0) > 6 * 864e5 ? 2 : .5), st]; });
+  if (!w.length) return null; const x = wpick(w); if (x[2] === 'new') nl.n--; return x[0];
+}
+function makeRound(unitId, say) {
+  const used = new Set(), nl = { n: 2 }, qs = [], learned = U.filter(u => S.learn[u.id] && !(say && u.tapOnly));
+  for (let i = 0; i < 5; i++) {
+    const unit = unitId ? UX[unitId] : wpick(learned.map((u, j) => [u, (j >= learned.length - 2 ? 3 : 1) * (uStat(u).st === 'reflex' ? .4 : 1)]))[0];
+    let q;
+    if (unit.facts) { let k = pickFact(unit, used, nl); if (k == null) k = pick(unit.facts); used.add(fkey(unit.id, k)); const first = fStat(unit.id, k) === 'new'; q = unit.build(k); q.first = first; }
+    else { for (let t = 0; t < 20; t++) { q = unit.gen(); if (!used.has(unit.id + ':' + q.text)) break; } used.add(unit.id + ':' + q.text); }
+    qs.push(q);
+  }
+  return qs;
+}
+function choices(q) {
+  if (q.opts) return q.opts;
+  if (q.near) return shuffle([q.ans, q.ans * 10, q.ans / 10]);
+  const c = shuffle([1, -1, 2, -2, 10, -10].map(d => q.ans + d).filter(x => x > 0)).slice(0, 2); return shuffle([q.ans, ...c]);
+}
+const HS = { U, UX, MAIN, mk, makeRound, choices, record, fStat, skStat, uStat, merge, tabGroup, tabKeys, addFacts, subFacts, bigKeys, sqKeys, span, pickFact, speakText, parseHeard, myBases, MINE_SEED, get S() { return S; }, set S(v) { S = v; }, cur: null };
+(typeof globalThis !== 'undefined' ? globalThis : window).__HS = HS;
+if (typeof document === 'undefined') return;
+
+// ====================================================================================================================
+// Screens
+// ====================================================================================================================
+const app = document.getElementById('app');
+let V = { name: 'home' }, keyFn = null, H = {}, qTimer = null;
+document.addEventListener('keydown', e => { if (keyFn) keyFn(e); });
+app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && H[b.dataset.a]) H[b.dataset.a](b); });
+function go(v) { V = v; render(); }
+const NB = String.fromCharCode(160), glue = h => h.replace(/(\d) ([+−×÷=→]) (?=[\d?])/g, '$1' + NB + '$2' + NB);
+function shell(html, fit) { app.className = fit ? 'fit' : ''; app.innerHTML = glue(html); if (!fit) window.scrollTo(0, 0); }
+function render() { keyFn = null; H = {}; clearTimeout(qTimer); ({ home: vHome, unit: vUnit, learn: vLearn, round: vRound, sum: vSum, method: vMethod, why: vWhy, nums: vNums, set: vSet, ssum: vSetSum, check: vCheck, prog: vProg }[V.name])(); }
+const back = (label, to) => { H.back = () => go(to || { name: 'home' }); return `<div class="top"><button class="link" data-a="back">‹ ${label || 'Home'}</button></div>`; };
+
+function vHome() {
+  const learned = U.filter(u => S.learn[u.id]), next = U.find(u => !S.learn[u.id] && !u.extra), cur = learned.filter(u => !u.extra).pop();
+  const t = dayStr(), doneToday = S.days[t] || 0;
+  let p;
+  const weak = u => u.facts && u.facts.some(k => fStat(u.id, k) === 'new' || fStat(u.id, k) === 'learning'), weakest = learned.find(weak);
+  if (cur && cur.facts && answers(cur) < 5) p = { set: true, t: 'Quick set: ' + cur.name, s: 'four facts, round and round until they stick; no clock', f: () => startSet(cur.id) };
+  else if (cur && answers(cur) < 5) p = { t: 'Practise: ' + cur.name, s: 'five sums, no clock', f: () => startRound(cur.id) };
+  else if (next) p = { t: 'Lesson: ' + next.name, s: 'about three minutes, nothing to memorise', f: () => go({ name: 'learn', id: next.id }) };
+  else p = { t: 'Practise five mixed sums', s: 'no clock', f: () => startRound(null) };
+  let week = ''; for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); week += `<div class="${S.days[dayStr(d)] ? 'y' : ''}">${'SMTWTFS'[d.getDay()]}</div>`; }
+  let path = '', part = '';
+  U.forEach(u => { const s = uStat(u);
+    if (u.part !== part) { part = u.part; path += `<div class="part"><div class="label">${PARTS[part][0]}</div><div class="quiet small">${PARTS[part][1]}</div></div>`; }
+    path += `<button class="unit" data-a="unit" data-u="${u.id}" ${s.st === 'locked' ? 'disabled' : ''}><span class="n">${u.extra ? '+' : u.i + 1}</span><span><b>${esc(u.name)}</b><em>${esc(u.line)}</em>${s.pct ? `<span class="bar"><i style="width:${s.pct}%"></i></span>` : ''}</span><span class="chip ${s.st}">${s.text}</span></button>`; });
+  shell(`<div class="top"><h1>Head Sums</h1><span><button class="link" data-a="prog">Progress</button> <button class="link" data-a="method">Method</button> <button class="link" data-a="why">Why</button></span></div>
+    <div class="card"><div class="label">Today</div>
+      <button class="cta" data-a="p">${esc(p.t)}<small>${p.s}</small></button>
+      ${weakest && !p.set ? `<button class="ghost" data-a="qs">Quick set: ${esc(weakest.name)}</button>` : ''}${learned.length ? `<div class="pair2"><button class="ghost" data-a="mix">Five mixed sums</button><button class="ghost" data-a="say">Listen and say</button></div>` : `<p class="quiet small">Each lesson shows the move, explains it, and lets you try it with the working in view. Only then does practice open.</p>`}
+      <div class="dots"><i class="${doneToday > 0 ? 'y' : ''}"></i><i class="${doneToday > 1 ? 'y' : ''}"></i><i class="${doneToday > 2 ? 'y' : ''}"></i><span>${doneToday === 0 ? 'Three short rounds make a good day.' : doneToday < 3 ? doneToday + ' of 3 rounds today.' : doneToday + ' rounds today. Enough; come back tomorrow.'}</span></div>
+      <div class="week">${week}</div></div>
+    ${path}
+    <p class="quiet small" id="sync">${esc(syncNote)} No clock anywhere. You never have to finish one lesson's facts before starting the next lesson. A sum counts as reflex when it has come straight away three times running, on two different days.</p>`);
+  H.p = p.f; H.qs = () => startSet(weakest.id); H.prog = () => go({ name: 'prog' }); H.mix = () => startRound(null); H.say = () => startRound(null, true); H.method = () => go({ name: 'method' }); H.why = () => go({ name: 'why' });
+  H.unit = b => go({ name: 'unit', id: b.dataset.u });
+}
+
+function vUnit() {
+  const unit = UX[V.id], s = uStat(unit), learned = !!S.learn[unit.id];
+  let body = '';
+  if (unit.facts && learned) {
+    const label = k => unit.id === 'div1' ? (() => { const [a, b] = k.split('x'); return a * b + '÷' + a; })() : unit.id === 'sq' ? k + '²' : k.replace('x', '×').replace('-', '−');
+    body = `<div class="card"><div class="label">Every fact in this lesson</div><div class="grid">${unit.facts.map(k => `<button class="${fStat(unit.id, k)}" data-a="fact" data-k="${k}">${label(k)}</button>`).join('')}</div>
+      <div class="legend"><span><i></i>not met yet</span><span><i class="learning"></i>learning</span><span><i class="steady"></i>steady</span><span><i class="reflex"></i>reflex</span></div>
+      <p class="quiet small">A fact turns steady after three right answers running, so the count rises slowly at first. Nothing here holds up the next lesson: move on whenever you like, and these keep coming back in the mixed rounds. Tap any fact to see how to rebuild it.</p></div>`;
+  } else if (learned) {
+    const k = S.sk[unit.id], h = k ? k.h.slice(-20) : [];
+    body = `<div class="card"><div class="label">How it is going</div><p>${h.length ? `Last ${h.length}: ${h.filter(x => x[0]).length} right, ${h.filter(x => x[1]).length} straight away.` : 'No practice yet.'}</p>
+      <p class="quiet small">${unit.near ? 'Near enough counts here: within about a fifth of the exact figure.' : 'Fluent means 18 of the last 20 right, most of them without a pause, on two different days.'}${unit.id === 'mul22' ? ' Sizes: ' + ['', 'teens first', 'numbers up to 49', 'any two-digit numbers'][(k && k.lvl) || 1] + '.' : ''}</p></div>`;
+  }
+  shell(`${back()}<div class="card"><div class="label">${PARTS[unit.part][0]}${unit.extra ? '' : ' · ' + (unit.i + 1) + ' of ' + MAIN}</div><h2>${esc(unit.name)}</h2><p>${esc(unit.line)}</p>
+      ${learned ? (unit.facts ? `<button class="cta" data-a="set">Quick set<small>four facts, round and round until they stick; no clock</small></button><button class="ghost" data-a="go">Practise five</button>` : `<button class="cta" data-a="go">Practise five<small>no clock</small></button>`) + `<button class="ghost" data-a="learn">Read the lesson again</button>`
+        : `<button class="cta" data-a="learn">Start the lesson<small>about three minutes; practice opens after it</small></button>${unit.facts ? `<button class="ghost" data-a="chk">I know these: show which are already quick</button>` : ''}`}${unit.own ? '<button class="ghost" data-a="nums">My numbers: see or change the list</button>' : ''}</div>${body}`);
+  H.set = () => startSet(unit.id); H.chk = () => startCheck(unit.id); H.nums = () => go({ name: 'nums' });
+  H.go = () => startRound(unit.id); H.learn = () => go({ name: 'learn', id: unit.id });
+  H.fact = b => { const q = unit.build(b.dataset.k); sheet(`<div class="label">${esc(unit.name)}</div><h2>${esc(q.text)} = ${fmt(q.ans)}</h2><div class="hint">${q.how.map(l => `<div>${esc(l)}</div>`).join('')}</div>`); };
+}
+function sheet(html) {
+  const el = document.createElement('div'); el.className = 'sheet'; el.innerHTML = `<div class="card">${html}<button class="ghost" data-x>Close</button></div>`;
+  el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-x]')) el.remove(); }); document.body.appendChild(el);
+}
+
+// ---- one question on screen. Used by lessons (tap / type with the working in view / alone) and by practice.
+function ask(root, q, o, done) {
+  const unit = UX[q.u], hintLines = q.how.length > 1 ? q.how.slice(0, -1) : [unit.line];
+  let typed = '', t0 = performance.now(), tFirst = 0, helped = false, locked = false;
+  HS.cur = q;
+  const size = q.text.length > 22 ? ' long' : q.text.length > 14 ? ' sm' : q.text.length > 9 ? ' mid' : '';
+  root.innerHTML = glue(`<div class="qwrap"><div class="label">${esc(o.label || '')}</div><div class="qtext${size}">${esc(q.text)}</div>
+      <div class="hint" id="hint" ${o.hint ? '' : 'hidden'}>${hintLines.map(l => `<div>${esc(l)}</div>`).join('')}</div>
+      ${o.mode === 'type' ? '<div class="ansbox" id="typed">&nbsp;</div>' : ''}<div class="fb" id="fb" hidden></div></div>
+    <div id="ctl">${o.mode === 'tap' ? `<div class="opts${q.lab ? ' two' : ''}">${choices(q).map(c => `<button data-v="${c}">${q.lab ? q.lab[c] : fmt(c)}</button>`).join('')}</div>`
+      : `<div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join('')}${unit.dec ? '<button data-k=".">.</button><button data-k="0">0</button><button data-k="b" aria-label="delete">⌫</button><button data-k="ok" class="okk wide">OK</button>' : '<button data-k="b" aria-label="delete">⌫</button><button data-k="0">0</button><button data-k="ok" class="okk">OK</button>'}</div>
+         ${o.help && !o.hint ? '<div class="center"><button class="link" id="help">Show me how</button></div>' : ''}`}</div>`);
+  const $ = s => root.querySelector(s), fb = $('#fb'), ctl = $('#ctl');
+  const paint = () => { $('#typed').innerHTML = typed ? (typed.includes('.') ? typed : fmt(Number(typed))) : '&nbsp;'; };
+  function finish(val, btn) {
+    if (locked) return; locked = true;
+    const ok = q.near ? (val >= q.near[0] && val <= q.near[1]) : Math.abs(val - q.ans) < 1e-9, ms = (tFirst || performance.now()) - t0;
+    const res = { q, ok, helped, fast: ok && !helped && !o.hint && ms <= unit.fast, ms };
+    if (btn) { btn.classList.add(ok ? 'y' : 'n'); if (!ok) { const r = [...ctl.querySelectorAll('[data-v]')].find(b => Number(b.dataset.v) === q.ans); if (r) r.classList.add('y'); } }
+    if (ok && o.auto && !q.near) { fb.hidden = false; fb.className = 'fb tick'; fb.textContent = '✓'; keyFn = null; setTimeout(() => done(res), 380); return; }
+    fb.hidden = false; fb.className = 'fb ' + (ok ? 'ok' : 'no');
+    fb.innerHTML = glue(`<b>${q.lab ? (ok ? 'Yes.' : 'Not quite.') : ok ? (q.near ? 'Near enough.' : 'Right.') : 'Not quite: ' + (q.near ? 'about ' : '') + fmt(q.ans) + '.'}</b>` + q.how.map(l => `<div>${esc(l)}</div>`).join(''));
+    $('#hint').hidden = true;
+    ctl.innerHTML = `<button class="cta" id="next">Next</button>${o.slip && !ok ? '<div class="center"><button class="link" id="slip">That was a slip of the finger: ask me again</button></div>' : ''}`;
+    $('#next').onclick = () => done(res); const sl = $('#slip'); if (sl) sl.onclick = () => done({ q, slip: true });
+    keyFn = e => { if (e.key === 'Enter') { e.preventDefault(); done(res); } };
+  }
+  function press(k) {
+    if (locked) return; if (!tFirst) tFirst = performance.now();
+    if (k === 'b') typed = typed.slice(0, -1); else if (k === 'ok') { if (typed && typed !== '.') finish(Number(typed)); return; } else if (k === '.') { if (!unit.dec || typed.includes('.')) return; typed += typed ? '.' : '0.'; } else if (typed.length < 8) typed += k;
+    paint(); if (o.auto && !q.near && typed.length === String(q.ans).length) finish(Number(typed));
+  }
+  clearTimeout(qTimer);
+  if (o.limit) qTimer = setTimeout(() => { if (locked || tFirst) return; locked = true; fb.hidden = false; fb.className = 'fb';
+    fb.innerHTML = glue(`<b>It moved on: ${fmt(q.ans)}.</b>` + q.how.map(l => `<div>${esc(l)}</div>`).join('')); $('#hint').hidden = true;
+    const res = { q, ok: false, helped: true, fast: false, ms: o.limit, moved: true }; ctl.innerHTML = '<button class="cta" id="next">Next</button>'; $('#next').onclick = () => done(res); keyFn = e => { if (e.key === 'Enter') done(res); }; }, o.limit);
+  if (o.mode === 'tap') ctl.onclick = e => { const b = e.target.closest('[data-v]'); if (b) { if (!tFirst) tFirst = performance.now(); finish(Number(b.dataset.v), b); } };
+  else {
+    ctl.onclick = e => { const b = e.target.closest('[data-k]'); if (b) press(b.dataset.k); else if (e.target.id === 'help') { helped = true; $('#hint').hidden = false; e.target.hidden = true; } };
+    keyFn = e => { if (/^[0-9.]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('b'); else if (e.key === 'Enter') press('ok'); };
+  }
+}
+
+// ---- a lesson: show it, explain it, tap with the working in view, type with the working in view, then alone.
+function vLearn() {
+  const unit = UX[V.id];
+  if (!V.steps) { const ex = unit.ex.map(a => mk(unit, a));
+    V.steps = [...unit.cards.map(c => ({ k: 'card', c })), { k: 'tap', q: ex[0] }, { k: 'tap', q: ex[1] }, { k: 'typeh', q: ex[2] }, { k: 'typeh', q: ex[3] }, { k: 'alone', q: ex[4] }, { k: 'alone', q: ex[5] }, { k: 'alone', q: ex[6] }]; V.i = 0; }
+  const st = V.steps[V.i], n = V.steps.length, bar = `<div class="top"><button class="link" data-a="quit">‹ Leave the lesson</button><span class="quiet small">${V.i + 1} of ${n}</span></div>`;
+  const next = () => { V.i++; render(); };
+  if (!st) {
+    S.learn[unit.id] = S.learn[unit.id] || dayStr(); save();
+    shell(`${back()}<div class="card"><div class="label">Lesson done</div><h2>${esc(unit.name)}</h2><p>${esc(unit.line)}</p><p class="quiet">Practice is open now. Five sums at a time, no clock. "Show me how" is always there, and using it is not cheating: it is the lesson again.</p>
+      ${unit.facts ? '<button class="cta" data-a="set">Quick set<small>four facts until they stick</small></button><button class="ghost" data-a="go">Practise five</button>' : '<button class="cta" data-a="go">Practise five</button>'}<button class="ghost" data-a="back">Home</button></div>`);
+    H.go = () => startRound(unit.id); H.set = () => startSet(unit.id); return;
+  }
+  if (st.k === 'card') {
+    shell(`${bar}<div class="card"><div class="label">${esc(unit.name)}</div><h2>${st.c[0]}</h2><div class="body">${st.c[1]}</div></div><button class="cta" data-a="next">Next</button>
+      ${V.i === 0 && !S.learn[unit.id] ? `<div class="center"><button class="link" data-a="skip">${unit.facts ? 'I know these: show which are already quick' : 'I know this already: open the practice'}</button></div>` : ''}`);
+    H.next = next; H.skip = () => { if (unit.facts) { startCheck(unit.id); return; } S.learn[unit.id] = dayStr(); save(); go({ name: 'unit', id: unit.id }); };
+    keyFn = e => { if (e.key === 'Enter') next(); };
+  } else {
+    shell(`${bar}<div class="stage" id="stage"></div>`, true);
+    const o = st.k === 'tap' ? { mode: 'tap', hint: true, label: 'Tap the answer. The working is in view.' } : st.k === 'typeh' ? { mode: unit.tapOnly ? 'tap' : 'type', hint: true, label: unit.tapOnly ? 'Right or wrong? The working is in view.' : 'Type it. The working is in view.' } : { mode: unit.tapOnly ? 'tap' : 'type', help: true, label: st.again ? 'Once more, on your own' : 'On your own now' };
+    ask(document.getElementById('stage'), st.q, o, r => { if (st.k === 'alone' && !r.ok && !st.again) V.steps.push({ k: 'alone', q: st.q, again: true }); next(); });
+  }
+  H.quit = () => go({ name: 'unit', id: unit.id });
+}
+
+// ---- practice: five sums, misses come round once more, time noted silently.
+function startRound(unitId, say) { go({ name: 'round', unitId, say: !!say, qs: makeRound(unitId, say), i: 0, res: [] }); }
+function vRound() {
+  const q = V.qs[V.i], unit = UX[q.u];
+  shell(`<div class="top"><button class="link" data-a="quit">✕ Stop</button><div class="pips">${V.qs.map((x, i) => `<i class="${i < V.i ? (V.res[i].ok && !V.res[i].helped ? 'y' : 'n') : i === V.i ? 'c' : ''}"></i>`).join('')}</div></div><div class="stage" id="stage"></div>`, true);
+  H.quit = () => { if (V.res.length) finishRound(); else go(V.unitId ? { name: 'unit', id: V.unitId } : { name: 'home' }); };
+  const after = r => {
+    if (r.slip) { render(); return; }
+    record(q, r.ok, r.fast, r.helped, r.ms); save(); V.res[V.i] = r;
+    if ((!r.ok || r.helped) && !q.retry) { const c = Object.assign({}, q, { retry: true, first: false }); V.qs.push(c); }
+    V.i++; if (V.i >= V.qs.length) finishRound(); else render();
+  };
+  if (V.say) askSay(document.getElementById('stage'), q, after);
+  else ask(document.getElementById('stage'), q, { mode: unit.tapOnly ? 'tap' : 'type', hint: !!q.first, help: true, auto: true, slip: true, label: q.first ? 'First time for this one: the working is in view' : q.retry ? 'This one again' : unit.name }, after);
+}
+// ---- quick set: four facts, round and round, each until it has been right three times running. No clock.
+function startSet(unitId) {
+  const unit = UX[unitId], used = new Set(), size = Math.min(6, Math.max(3, S.setN || 4)), nl = { n: size }, facts = [];
+  for (let i = 0; i < size; i++) { const k = pickFact(unit, used, nl); if (k == null) break; used.add(fkey(unitId, k)); facts.push({ k, run: 0, seen: 0, isNew: fStat(unitId, k) === 'new' }); }
+  go({ name: 'set', unitId, facts, last: null, res: [], n: 0 });
+}
+function finishSet() { const t = dayStr(), n = V.facts.length, all = V.facts.every(f => f.run >= 3); S.days[t] = (S.days[t] || 0) + 1;
+  if (n >= 3) { if (all && V.res.length <= 3 * n + 1) S.setN = Math.min(6, n + 1); else if (V.res.length >= 5 * n) S.setN = Math.max(3, n - 1); else S.setN = n; } save(); go({ name: 'ssum', unitId: V.unitId, facts: V.facts, res: V.res }); }
+function vSet() {
+  const unit = UX[V.unitId], open = V.facts.filter(f => f.run < 3);
+  if (!V.q) {
+    if (!open.length || V.n >= 40) { finishSet(); return; }
+    let pool = open.filter(f => f !== V.last); if (!pool.length) pool = V.facts.filter(f => f !== V.last); if (!pool.length) pool = open;
+    V.cur = pick(pool); V.q = Object.assign(unit.build(V.cur.k), { first: V.cur.isNew && V.cur.seen === 0 });
+  }
+  const f = V.cur, q = V.q;
+  shell(`<div class="top"><button class="link" data-a="quit">✕ Stop</button><div class="setp pips">${V.facts.map(x => `<span>${[0, 1, 2].map(i => `<i class="${i < Math.min(3, x.run) ? 'y' : x === f && i === x.run ? 'c' : ''}"></i>`).join('')}</span>`).join('')}</div></div><div class="stage" id="stage"></div>`, true);
+  H.quit = () => { if (V.res.length) finishSet(); else go({ name: 'unit', id: V.unitId }); };
+  ask(document.getElementById('stage'), q, { mode: 'type', hint: !!q.first, help: true, auto: true, slip: true, limit: S.qf && !q.first && f.run >= 1 ? Math.round(unit.fast * 1.5) : 0, label: q.first ? 'First time for this one: the working is in view' : 'Quick set: each fact three times running' }, r => {
+    if (r.slip) { render(); return; }
+    record(q, r.ok, r.fast, r.helped, r.ms); save(); f.seen++; f.run = r.ok && !r.helped ? f.run + 1 : 0; V.res.push(r); V.n++; V.last = f; V.q = V.cur = null; render();
+  });
+}
+function vSetSum() {
+  const unit = UX[V.unitId], done = V.facts.filter(f => f.run >= 3), fast = V.res.filter(r => r.fast).length, s = uStat(unit);
+  shell(`${back()}<div class="card"><div class="label">Set done · ${esc(unit.name)}</div><h2>${done.length} of ${V.facts.length} facts right three times running</h2>
+      <p>${V.res.length} answers${fast ? ', ' + fast + ' of them straight away' : ''}. This lesson: ${esc(s.text)}.${(S.setN || 4) !== V.facts.length && V.facts.length >= 3 ? ' The next set will have ' + S.setN + ' facts, to match your pace.' : ''}</p>
+      <div class="mlist">${V.facts.map(f => { const q = unit.build(f.k); return `<div><b>${esc(q.text)} = ${fmt(q.ans)}</b>${f.run >= 3 ? '' : `<div class="w">${q.how.map(esc).join(' ')}</div>`}</div>`; }).join('')}</div>
+      <button class="cta" data-a="again">Another set</button><button class="ghost" data-a="back">Done for now</button></div>`);
+  H.again = () => startSet(V.unitId);
+}
+// ---- listen and say: the phone reads the sum, you answer aloud, look, and mark yourself
+function askSay(root, q, done) {
+  const unit = UX[q.u], can = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined', t0 = performance.now();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  HS.cur = q; HS.spoken = speakText(q.text);
+  const say = () => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(HS.spoken); u.lang = 'en-IN'; u.rate = .95; speechSynthesis.speak(u); } catch (e) {} };
+  const size = q.text.length > 22 ? ' long' : q.text.length > 14 ? ' sm' : q.text.length > 9 ? ' mid' : '';
+  root.innerHTML = glue(`<div class="qwrap"><div class="label">Listen, then say the answer aloud</div><div class="qtext${can ? ' long' : size}" id="qt">${can ? 'Listening…' : esc(q.text)}</div><div class="quiet small" id="note"></div><div class="fb" id="fb" hidden></div></div>
+    <div id="ctl"><button class="cta" id="show">Show the answer</button>${SR ? '<button class="ghost" id="mic">Let the phone hear my answer</button>' : ''}${can ? '<div class="pair2"><button class="ghost" id="again">Hear it again</button><button class="ghost" id="see">Show the sum</button></div>' : '<p class="quiet small center">This page cannot speak on this phone, so the sum is shown.</p>'}</div>`);
+  const $ = s => root.querySelector(s), right = v => q.near ? (v >= q.near[0] && v <= q.near[1]) : Math.abs(v - q.ans) < 1e-9;
+  const selfMark = ms => { $('#ctl').innerHTML = '<div class="pair2"><button class="cta" id="had">I had it</button><button class="ghost" id="not">Not yet</button></div>';
+    $('#had').onclick = () => done({ q, ok: true, helped: false, fast: ms <= unit.fast + 3000, ms: Math.max(0, ms - 3000) }); $('#not').onclick = () => done({ q, ok: false, helped: false, fast: false, ms }); };
+  function reveal(heard) {
+    const ms = performance.now() - t0; try { if (can) speechSynthesis.cancel(); } catch (e) {}
+    $('#qt').className = 'qtext' + size; $('#qt').innerHTML = glue(esc(q.text)); $('#note').textContent = '';
+    const fb = $('#fb'), ok = heard != null && right(heard); fb.hidden = false; fb.className = 'fb ' + (heard == null || ok ? 'ok' : 'no');
+    fb.innerHTML = glue(`<b>${heard == null ? '' : 'The phone heard ' + fmt(heard) + '. ' + (ok ? 'Right. ' : 'The answer is ')}${heard != null && ok ? '' : (q.near ? 'About ' : '') + fmt(q.ans)}</b>` + q.how.map(l => `<div>${esc(l)}</div>`).join(''));
+    if (heard == null) { selfMark(ms); return; }
+    $('#ctl').innerHTML = '<button class="cta" id="next">Next</button><div class="center"><button class="link" id="mis">It misheard me: let me mark it myself</button></div>';
+    $('#next').onclick = () => done({ q, ok, helped: false, fast: ok && ms <= unit.fast + 3000, ms: Math.max(0, ms - 3000) }); $('#mis').onclick = () => selfMark(ms);
+  }
+  if (can) { say(); $('#again').onclick = say; $('#see').onclick = () => { $('#qt').className = 'qtext' + size; $('#qt').textContent = q.text; }; }
+  $('#show').onclick = () => reveal(null);
+  if (SR) $('#mic').onclick = () => {
+    const note = $('#note'); let rec;
+    try { if (can) speechSynthesis.cancel(); rec = new SR(); rec.lang = 'en-IN'; rec.maxAlternatives = 5; rec.interimResults = false; } catch (e) { note.textContent = 'The phone will not listen on this page. Tap Show the answer and mark yourself.'; return; }
+    note.textContent = 'Say the answer now…';
+    rec.onresult = e => { const alts = []; try { for (const r of e.results) for (const a of r) alts.push(a.transcript); } catch (x) {} const v = parseHeard(alts, q.ans);
+      if (v == null) note.textContent = 'No number caught' + (alts[0] ? ' (heard "' + alts[0] + '")' : '') + '. Tap to try again, or Show the answer.'; else reveal(v); };
+    rec.onerror = e => { note.textContent = 'The phone would not listen here (' + (e.error || 'blocked') + '). Tap Show the answer and mark yourself.'; };
+    try { rec.start(); } catch (e) { note.textContent = 'The phone will not listen on this page. Tap Show the answer and mark yourself.'; }
+  };
+}
+// ---- my numbers: his own rates, used by "Your own tables" and "Your own numbers"
+function vNums() {
+  const list = mine(), seeded = !(S.mine && S.mine.length);
+  shell(`${back()}<div class="card"><h2>My numbers</h2><p>The rates and sizes you actually meet. Two lessons are built from this list: Your own tables, and Your own numbers.</p>
+      ${seeded ? '<p class="quiet small">This is a starter list of made-up figures. Add your real figures; the starter list goes when you add the first one.</p>' : ''}
+      <div class="mlist">${list.map((it, i) => `<div class="nrow"><span><b>${esc(it.w)}</b><span class="w"> at ${it.unit === '₹' ? '₹' + fmt(it.v) : fmt(it.v) + ' ' + esc(it.unit)} each · usually ${it.lo} to ${it.hi}${it.half ? ' · also halves' : ''}</span></span>${seeded ? '' : `<button class="link" data-a="del" data-i="${i}">Remove</button>`}</div>`).join('')}</div></div>
+    <div class="card"><h3>Add one</h3>
+      <label class="fld">What you count<input id="nw" maxlength="28" placeholder="workers, crates, sq ft, tank loads"></label>
+      <label class="fld">Each one is<input id="nv" inputmode="numeric" placeholder="450"></label>
+      <label class="fld">In<select id="nu"><option value="₹">rupees</option><option value="kg">kg</option><option value="litres">litres</option><option value="ml">ml</option><option value="">a plain number</option></select></label>
+      <div class="pair2"><label class="fld">Usually from<input id="nlo" inputmode="numeric" placeholder="5"></label><label class="fld">to<input id="nhi" inputmode="numeric" placeholder="25"></label></div>
+      <label class="chk"><input type="checkbox" id="nh"> It also comes in halves (2½ acres, 3½ days)</label>
+      <p class="quiet small" id="nmsg">Example: workers, 450, rupees, from 5 to 25 gives sums like "14 workers at ₹450 each".</p>
+      <button class="cta" data-a="add">Add to my numbers</button></div>`);
+  const val = id => document.getElementById(id).value.trim(), int = id => /^\d{1,6}$/.test(val(id).replace(/,/g, '')) ? Number(val(id).replace(/,/g, '')) : NaN;
+  H.add = () => { const w = val('nw'), v = int('nv'), lo = int('nlo'), hi = int('nhi'), msg = document.getElementById('nmsg');
+    if (!w) { msg.textContent = 'Say what you are counting (workers, crates...).'; return; }
+    if (!(v >= 1 && v <= 99999)) { msg.textContent = 'Each one is: a whole number from 1 to 99,999.'; return; }
+    if (!(lo >= 2 && hi >= lo && hi <= 9999)) { msg.textContent = 'Usually from ... to ...: whole numbers, 2 to 9,999, smaller one first.'; return; }
+    S.mine = (S.mine || []).concat([{ w, v, unit: val('nu'), lo, hi, half: document.getElementById('nh').checked && v % 2 === 0 }]).slice(-20); save(); render(); };
+  H.del = b => { S.mine.splice(Number(b.dataset.i), 1); save(); render(); };
+}
+// ---- "already quick?": every fact of a lesson once. Quick ones are marked steady; nothing is marked against you.
+function startCheck(id) { go({ name: 'check', id, keys: shuffle(UX[id].facts), i: 0, quick: 0, right: 0 }); }
+function vCheck() {
+  const unit = UX[V.id], n = V.keys.length;
+  if (V.i >= n) {
+    const t = dayStr(); S.learn[unit.id] = S.learn[unit.id] || t; S.days[t] = (S.days[t] || 0) + 1; save();
+    shell(`${back()}<div class="card"><div class="label">Check done · ${esc(unit.name)}</div><h2>${V.quick} of ${n} came straight away</h2>
+        <p>${V.quick === n ? 'All of these are already quick. Move on to the next lesson.' : 'Those are marked steady and will only come back now and then. The other ' + (n - V.quick) + ' are what the quick sets will work on.'}</p>
+        ${V.quick === n ? '' : '<button class="cta" data-a="set">Quick set<small>four of the slower ones, until they stick</small></button>'}<button class="ghost" data-a="learn">Read the lesson</button><button class="ghost" data-a="back">Home</button></div>`);
+    H.set = () => startSet(unit.id); H.learn = () => go({ name: 'learn', id: unit.id }); return;
+  }
+  const q = V.q || (V.q = unit.build(V.keys[V.i]));
+  shell(`<div class="top"><button class="link" data-a="quit">✕ Stop</button><span class="quiet small">${V.i + 1} of ${n}</span></div><div class="stage" id="stage"></div>`, true);
+  H.quit = () => go({ name: 'unit', id: unit.id });
+  ask(document.getElementById('stage'), q, { mode: 'type', auto: true, slip: true, label: 'Just answer. Nothing is marked against you.' }, r => {
+    if (r.slip) { render(); return; }
+    const id = fkey(unit.id, q.key), d = dayStr(), ex = S.f[id];
+    if (ex && ex.n) record(q, r.ok, r.fast, false, r.ms);
+    else { tally(unit.id, r.ok, r.fast, r.ms); if (r.ok) S.f[id] = r.fast ? { n: 1, s: 3, r: [[d, 1], [d, 1]], m: 0, l: Date.now() } : { n: 1, s: 1, r: [[d, 0]], m: 0, l: Date.now() }; }
+    if (r.fast) V.quick++; save(); V.i++; V.q = null; render();
+  });
+}
+// ---- progress: counts, and a before-and-after for each lesson once there are two days of practice
+function vProg() {
+  const c = { n: 0, met: 0, strong: 0, reflex: 0 }; let rows = '';
+  U.forEach(u => {
+    if (u.facts) u.facts.forEach(k => { const st = fStat(u.id, k); c.n++; if (st !== 'new') c.met++; if (st === 'steady' || st === 'reflex') c.strong++; if (st === 'reflex') c.reflex++; });
+    const a = span(u.id, false), b = span(u.id, true); if (!a) return;
+    const per = x => Math.round(10 * x.f / x.n), sec = x => x.ok ? (x.ms / x.ok / 1000).toFixed(1) + ' s' : 'none right yet';
+    rows += `<div><b>${u.i + 1}. ${esc(u.name)}</b><div class="w">${a.days >= 2 && a.all >= 20
+      ? `Straight away: ${per(a)} in 10 at the start, ${per(b)} in 10 now. Typical pause before answering: ${sec(a)} then, ${sec(b)} now.`
+      : `So far: ${per(a)} in 10 straight away; typical pause ${sec(a)}. The before-and-after appears after a second day of practice.`}</div></div>`;
+  });
+  const days = Object.keys(S.days).length;
+  shell(`${back()}<div class="card"><h2>Progress</h2><p>The small facts: <b>${c.met}</b> of ${c.n} met, <b>${c.strong}</b> steady, <b>${c.reflex}</b> reflex.</p>
+      <p class="quiet small">Steady: right three times running. Reflex: straight away three times running, on two different days. ${days} day${days === 1 ? '' : 's'} practised.</p></div>
+    <div class="card"><div class="label">Lesson by lesson</div>${rows ? `<div class="mlist">${rows}</div>` : '<p class="quiet">Nothing practised yet since this page was added.</p>'}
+      <p class="quiet small">The pause is the time before your first key, noted silently. It is shown only here.</p></div>
+    <div class="card"><h3>Quick-fire is ${S.qf ? 'on' : 'off'}</h3><p class="quiet small">Optional. In a quick set, a fact you have just got right moves on by itself if no key is pressed within a few seconds. Nothing counts down on screen, and it is never marked as a miss. A 2025 research review recommends this kind of gentle time limit, once you are accurate, to push from working out to recalling; the studies are on children.</p>
+      <button class="ghost" data-a="qf">${S.qf ? 'Turn quick-fire off' : 'Try quick-fire'}</button><button class="ghost" data-a="nums">My numbers</button></div>`);
+  H.qf = () => { S.qf = !S.qf; save(); render(); }; H.nums = () => go({ name: 'nums' });
+}
+function finishRound() {
+  const t = dayStr(); S.days[t] = (S.days[t] || 0) + 1; let note = '';
+  const k = S.sk.mul22; if (V.unitId === 'mul22' && k && k.lvl < 3 && k.lc >= 10 && k.h.slice(-10).filter(x => x[0]).length >= 8) { k.lvl++; k.lc = 0; note = 'Those are solid. The numbers get a little bigger from the next round.'; }
+  save(); go({ name: 'sum', unitId: V.unitId, say: V.say, res: V.res, note });
+}
+function vSum() {
+  const first = V.res.filter(r => !r.q.retry), right = first.filter(r => r.ok && !r.helped).length, fast = first.filter(r => r.fast).length, missed = first.filter(r => !r.ok || r.helped);
+  shell(`${back()}<div class="card"><div class="label">Round done</div><h2>${right} of ${first.length} right first go</h2>
+      ${fast ? `<p>${fast === first.length ? 'All of them' : fast} came straight away, with no pause.</p>` : ''}${V.note ? `<p>${V.note}</p>` : ''}
+      ${missed.length ? `<div class="label">Worth another look</div><div class="mlist">${missed.map(r => `<div><b>${esc(r.q.text)} = ${fmt(r.q.ans)}</b><div class="w">${r.q.how.map(esc).join(' ')}</div></div>`).join('')}</div>` : ''}
+      <button class="cta" data-a="again">Another five</button><button class="ghost" data-a="back">Done for now</button></div>`);
+  H.again = () => startRound(V.unitId, V.say);
+}
+
+function vMethod() {
+  shell(`${back()}<div class="card"><h2>The whole method on one page</h2><p class="quiet">Five small pieces, used everywhere: friends of ten, doubles and halves, the 36 table facts, big end first, and noughts handled separately.</p>
+    <div class="mlist">${U.map(u => { const q = mk(u, u.ex[2]); return `<div><b>${u.i + 1}. ${esc(u.name)}</b><div>${esc(u.line)}</div><div class="w">${esc(q.text)}: ${q.how.map(esc).join(' ')}</div></div>`; }).join('')}</div></div>`);
+}
+function vWhy() {
+  shell(`${back()}<div class="card"><h2>What this is, honestly</h2><div class="body">
+      <p>Three speeds, and only the first is truly "without thinking":</p>
+      <ul><li><b>Reflex.</b> Single-digit sums, the 36 table facts and a few bigger tables. The answer arrives; there are no steps. About 190 small facts in all.</li>
+      <li><b>One breath.</b> Any two-digit adding or taking away, two digits times one, dividing by one digit. Two small steps, a few seconds.</li>
+      <li><b>A few breaths.</b> Two digits times two digits. A rough answer at once, the exact one a little later. Nobody does this with no steps; quick people have reflex pieces and one fixed route.</li></ul></div></div>
+    <div class="card"><h3>Where it gives you an edge</h3><div class="body"><ul>
+      <li><b>Live talk about money.</b> A price, a rate, a wage, a share: you answer while the other person is still talking, and you do not have to look down at a phone.</li>
+      <li><b>Catching a wrong figure.</b> A bill, a quote, an area statement, a spray mix. You notice that it is out, often by a nought, before it costs anything.</li>
+      <li><b>Your own bargaining numbers.</b> Target, opener and stop line come before she has finished her sentence.</li>
+      <li><b>Thinking room.</b> When the small sums cost nothing, your attention stays on the deal and the person.</li></ul>
+      <p>What it will not do: make you cleverer in general, or replace a calculator for anything you sign.</p>
+      <p class="quiet small">Checked against research on 30 Nov 2026: learning by rules beats rote in adults, and people improve at what they practise and little else. No study was found showing that this kind of training improves money decisions, so the edge depends on practising your real numbers, aloud.</p></div></div>
+    <div class="card"><h3>How to use it</h3><div class="body"><ul>
+      <li>Three short rounds a day, about five minutes. Little and often beats one long sitting.</li>
+      <li>Say the answer in your head before you touch a key.</li>
+      <li>There is no clock. The app quietly notes which sums came without a pause and brings the slow ones back sooner.</li>
+      <li>"Show me how" is the lesson again, not a failure.</li>
+      <li>A quick set takes four facts and goes round them until each has been right three times running. It is the fastest way to make a fact stick.</li></ul></div></div>
+    <div class="card"><h3>What this does not do yet</h3><div class="body"><p>In Listen and say the phone can hear your answer only where the browser allows the microphone; otherwise you mark yourself. It does not send reminders. It does not read your farm records by itself: you type your own rates on the My numbers screen.</p><p class="quiet small">${esc(syncNote)}</p></div></div>`);
+}
+
+// ---- sync with the claude.ai account when the page is opened there
+(async () => {
+  try {
+    if (!window.claude) return;
+    const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if (d && u) { uid = await u.id(); if (uid) { db = d; const snap = await db.doc('data/users/' + uid + '/headsums').get();
+      if (snap.exists) { try { S = merge(S, JSON.parse(snap.data().state)); } catch (e) {} }
+      syncNote = 'Progress is synced to your account.'; try { LS && LS.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+      if (V.name === 'home') render(); } }
+  } catch (e) {}
+})();
+render();
+})();
+</script>
+
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body></html>

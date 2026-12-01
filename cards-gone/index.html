@@ -1,0 +1,399 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1b1e"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Cards Gone"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style></head><body>
+<title>Cards Gone</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Cards Gone: a teach-first trainer for keeping track of which cards have been played. Same family look as Head Sums.
+   One file, no libraries, no web fonts. No clock: you turn each trick yourself. */
+:root{
+  --ground:#0e1b1e; --surface:#16282c; --line:#2a4245; --ink:#f2efe6; --quiet:#9db0ae;
+  --accent:#f2a516; --accent-ink:#1a1203; --go:#58c48a; --stop:#f0796a; --blue:#74b9dc; --paper:#fbfaf5; --black:#14181a; --red:#c23a2b;
+  --display:"Segoe UI Black","Arial Black","Roboto","Helvetica Neue",system-ui,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root{
+  --ground:#f1f4f1; --surface:#ffffff; --line:#d3dcd8; --ink:#13211f; --quiet:#566a67;
+  --accent:#e59a0c; --go:#1f7a4d; --stop:#b8362a; --blue:#2c7fa8; color-scheme:light}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:14px 16px;overscroll-behavior:none}
+#app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:40px}
+.top h1{font-family:var(--display);font-weight:900;font-size:24px}
+.link{background:none;border:0;color:var(--quiet);font-size:15px;padding:8px 2px;text-decoration:underline;text-underline-offset:3px}
+.label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--quiet);font-weight:600}
+.quiet{color:var(--quiet)} .small{font-size:15px} .center{text-align:center}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card h2{font-family:var(--display);font-weight:900;font-size:22px;line-height:1.2}
+.body p+p,.body p+ul,.body ul+p{margin-top:10px} .body ul{margin:0;padding-left:20px} .body li{margin:4px 0} .body b{color:var(--accent)}
+.cta{background:var(--accent);color:var(--accent-ink);border:0;border-radius:14px;padding:15px 14px;font-weight:800;font-size:19px;width:100%;text-align:center}
+.cta small{display:block;font-weight:600;font-size:13px;opacity:.85;margin-top:2px}
+.ghost{background:transparent;border:2px solid var(--line);border-radius:14px;padding:13px 10px;font-weight:700;font-size:17px;width:100%}
+.unit{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 12px}
+.unit .n{font-family:var(--display);font-weight:900;font-size:18px;color:var(--quiet);text-align:center}
+.unit b{display:block;font-size:17px;line-height:1.25} .unit em{display:block;font-style:normal;font-size:14px;color:var(--quiet);line-height:1.3}
+.unit[disabled]{opacity:.45}
+.chip{font-size:12px;font-weight:700;border-radius:999px;padding:4px 9px;border:1.5px solid var(--line);color:var(--quiet);white-space:nowrap}
+.chip.learn{border-color:var(--accent);color:var(--accent)} .chip.steady{border-color:var(--go);color:var(--go)} .chip.learning{border-color:var(--blue);color:var(--blue)}
+/* playing cards: paper tiles, readable in both themes */
+.pc{display:inline-flex;align-items:center;justify-content:center;gap:1px;min-width:40px;height:50px;padding:0 5px;border-radius:8px;background:var(--paper);color:var(--black);font-family:var(--display);font-weight:900;font-size:19px;border:1px solid #c9cfcb;font-variant-numeric:tabular-nums}
+.pc i{font-style:normal;font-size:20px} .pc.red{color:var(--red)}
+.pc.big{min-width:54px;height:68px;font-size:24px} .pc.big i{font-size:26px}
+.pc.mark{outline:3px solid var(--accent);outline-offset:1px} .pc.sel{outline:4px solid var(--blue);outline-offset:1px}
+.table{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto auto auto;gap:6px 8px;justify-items:center;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 8px;min-height:236px}
+.seat{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--quiet);letter-spacing:.08em;text-transform:uppercase}
+.seat.p2{grid-column:2;grid-row:1} .seat.p1{grid-column:1;grid-row:2} .seat.p3{grid-column:3;grid-row:2} .seat.p0{grid-column:2;grid-row:3} .mid{grid-column:2;grid-row:2;font-size:13px;color:var(--quiet);text-align:center}
+.hand{display:flex;flex-wrap:wrap;gap:4px} .hand .gap{width:6px}
+.guide{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:9px 12px;font-size:16px}
+.guide div+div{margin-top:3px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.grid button{background:var(--surface);border:2px solid var(--line);border-radius:10px;min-height:48px;font-family:var(--display);font-weight:900;font-size:19px}
+.grid.three{grid-template-columns:repeat(3,1fr)}
+.grid button.y{border-color:var(--go);color:var(--go)} .grid button.n{border-color:var(--stop);color:var(--stop)}
+.fb{border-radius:12px;padding:10px 12px;font-size:16px;border:2px solid var(--line);background:var(--surface)}
+.fb b{font-size:18px} .fb.ok{border-color:var(--go)} .fb.ok b{color:var(--go)} .fb.no{border-color:var(--stop)} .fb.no b{color:var(--stop)} .fb div{margin-top:3px}
+.pack{display:flex;flex-direction:column;gap:4px} .prow{display:grid;grid-template-columns:20px repeat(13,1fr);gap:3px;align-items:center}
+.ps{font-size:18px;text-align:center;color:var(--ink)} .ps.red{color:var(--stop)}
+.pcell{background:var(--paper);color:var(--black);border:1px solid #c9cfcb;border-radius:6px;min-height:38px;padding:0;font-family:var(--display);font-weight:900;font-size:13px;letter-spacing:-.04em}
+.pcell.seen{background:transparent;border-style:dashed;border-color:var(--line)} .pcell.sel{background:var(--blue);color:#06141c;border-color:var(--blue)} .pcell.out{background:var(--go);color:#06140c;border-color:var(--go)}
+.pcell.bad{background:var(--stop);color:#1c0806;border-color:var(--stop)} .pcell.dead{background:transparent;color:var(--quiet);text-decoration:line-through;border-color:var(--stop)}
+.grid.eight{grid-template-columns:repeat(8,1fr)}
+.pair2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stream{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.mlist>div{padding:10px 0;border-top:1px solid var(--line)} .mlist>div:first-child{border-top:0;padding-top:0} .mlist .w{font-size:15px;color:var(--quiet);margin-top:3px}
+</style>
+<div id="app"></div>
+<script>
+(() => {
+'use strict';
+// ====================================================================================================================
+// Engine: a pack, four hands, tricks that follow suit, and the true counts. check_cards.js verifies all of it.
+// ====================================================================================================================
+const KEY = 'cardsgone:v1';
+const SUITS = ['S', 'H', 'D', 'C'], SYM = { S: '♠', H: '♥', D: '♦', C: '♣' }, NAME = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' }, MR = { S: 'ispik', H: 'badam', D: 'chaukat', C: 'kilvar' };
+const RANKS = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2'];   // high to low: index 0 is the boss
+const SEAT = ['You', 'Left', 'Across', 'Right'];
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const wpick = items => { let t = 0; for (const x of items) t += x[1]; let r = Math.random() * t; for (const x of items) { r -= x[1]; if (r <= 0) return x[0]; } return items[items.length - 1][0]; };
+const dayStr = (d = new Date()) => d.toLocaleDateString('en-CA');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cname = c => RANKS[c.r] + SYM[c.s];
+const count = (cards, s) => cards.filter(c => c.s === s).length;
+const sortHand = h => h.slice().sort((a, b) => SUITS.indexOf(a.s) - SUITS.indexOf(b.s) || a.r - b.r);
+
+function newGame(track) {
+  const pack = shuffle(SUITS.flatMap(s => RANKS.map((_, r) => ({ s, r })))), hands = [0, 1, 2, 3].map(p => pack.slice(p * 13, p * 13 + 13));
+  const g = { track, hands, mine0: hands[0].slice(), out: {}, log: {}, mineLog: [], t: 0, lead: rnd(0, 3), tricks: [] };
+  SUITS.forEach(s => { g.out[s] = 13 - count(g.mine0, s); g.log[s] = []; });
+  return g;
+}
+// One trick: the leader picks a card (tracked suits come up more often), the others follow suit if they can.
+function playTrick(g) {
+  const trick = []; let led = null;
+  for (let i = 0; i < 4; i++) {
+    const p = (g.lead + i) % 4, h = g.hands[p]; let c;
+    if (led === null) { const s = wpick([...new Set(h.map(x => x.s))].map(s => [s, (g.track.includes(s) ? 2.5 : 1) * count(h, s)])); c = pick(h.filter(x => x.s === s)); led = c.s; }
+    else { const same = h.filter(x => x.s === led); c = same.length ? pick(same) : pick(h); }
+    h.splice(h.indexOf(c), 1); trick.push({ p, c });
+    if (p !== 0) { g.out[c.s]--; g.log[c.s].push({ t: g.t + 1, p, c }); } else g.mineLog.push({ t: g.t + 1, c });
+  }
+  g.lead = trick.filter(x => x.c.s === led).sort((a, b) => a.c.r - b.c.r)[0].p; g.t++; g.tricks.push(trick); return trick;
+}
+const boss = (g, s) => { const rs = g.hands.slice(1).flat().filter(c => c.s === s).map(c => c.r); return rs.length ? Math.min(...rs) : null; };
+// where each top card of a suit is, from the ace down to the boss: the explanation for "who is boss now"
+function ladder(g, s) {
+  const b = boss(g, s), lines = [];
+  for (let r = 0; r < (b === null ? 13 : b); r++) {
+    const o = g.log[s].find(x => x.c.r === r), m = g.mineLog.find(x => x.c.s === s && x.c.r === r);
+    lines.push(RANKS[r] + SYM[s] + ': ' + (o ? `gone, ${SEAT[o.p]} played it in trick ${o.t}` : m ? `gone, you played it in trick ${m.t}` : 'in your hand'));
+  }
+  return lines;
+}
+// Rummy with two packs: two cards you wait for, a run of discards, three of which the other player picks up.
+function newRummy() {
+  const all = SUITS.flatMap(s => RANKS.map((_, r) => ({ s, r }))), needs = shuffle(all).slice(0, 2), same = (a, b) => a.s === b.s && a.r === b.r;
+  const rest = shuffle(all.filter(c => !needs.some(n => same(n, c)))).slice(0, 14).map(c => ({ c, pick: false }));
+  shuffle(rest.map((_, i) => i)).slice(0, 3).forEach(i => { rest[i].pick = true; });
+  const stream = rest.slice(); needs.forEach(n => { for (let k = rnd(0, 2); k > 0; k--) stream.splice(rnd(0, stream.length), 0, { c: n, pick: false }); });
+  return { needs, stream, i: 0, same };
+}
+const seen = (z, n, upto) => z.stream.slice(0, upto === undefined ? z.i : upto).filter(x => z.same(x.c, n)).length;
+
+// ---- poker (two cards each, five shared): hands that are one card short, and the cards that would finish them
+const VAL = c => 14 - c.r, RN = v => RANKS[14 - v], ckey = c => c.s + c.r;
+function newOuts(type, withDead) {
+  const used = new Set(), take = (v, s) => { const ss = shuffle(s ? [s] : SUITS).filter(x => !used.has(x + (14 - v))); if (!ss.length) return null; const c = { s: ss[0], r: 14 - v }; used.add(ckey(c)); return c; };
+  let hole, board, outs, say, why;
+  if (type === 'flush') {
+    const s = pick(SUITS), vs = shuffle([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]).slice(0, 4), cs = vs.map(v => take(v, s)), o = pick(SUITS.filter(x => x !== s));
+    hole = [cs[0], cs[1]]; board = shuffle([cs[2], cs[3], take(pick([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].filter(v => !vs.includes(v))), o)]);
+    outs = RANKS.map((_, r) => ({ s, r })).filter(c => !used.has(ckey(c))); say = `one more ${NAME[s].slice(0, -1)} for a flush`;
+    why = [`There are 13 ${NAME[s]} in the pack, and you can see 4 of them.`, `13 − 4 = 9.`];
+  } else if (type === 'open' || type === 'gut') {
+    const a = type === 'open' ? rnd(3, 10) : rnd(2, 10), vs = type === 'open' ? [a, a + 1, a + 2, a + 3] : [a, a + 1, a + 3, a + 4], need = type === 'open' ? [a - 1, a + 4] : [a + 2];
+    const suits = shuffle(['S', 'H', 'D', 'C', pick(SUITS)]).slice(0, 4), cs = shuffle(vs.map((v, i) => take(v, suits[i]))), bad = new Set([...vs, a - 2, a - 1, a + 2, a + 4, a + 5, a + 6]);
+    const fill = take(pick([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].filter(v => !bad.has(v))), pick(SUITS));
+    hole = [cs[0], cs[1]]; board = shuffle([cs[2], cs[3], fill]);
+    outs = need.flatMap(v => SUITS.map(s => ({ s, r: 14 - v }))); say = 'one card for a straight';
+    why = type === 'open' ? [`Your four in a row are open at both ends: any ${RN(a - 1)} or any ${RN(a + 4)} finishes the straight.`, `Four of each: 4 + 4 = 8.`] : [`Your run has a gap: only a ${RN(a + 2)} fills it.`, `There are four of them: 4.`];
+  } else {
+    const [x, y, zv] = shuffle([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]).slice(0, 3);
+    hole = [take(x), take(y)]; board = shuffle([take(x), take(y), take(zv)]);
+    outs = [x, y].flatMap(v => SUITS.map(s => ({ s, r: 14 - v }))).filter(c => !used.has(ckey(c))); say = 'a full house (you have two pair)';
+    why = [`Another ${RN(x)} or another ${RN(y)} fills you up. Two of each are still unseen.`, `2 + 2 = 4.`];
+  }
+  let dead = [];
+  if (withDead) {
+    const k = rnd(1, Math.min(2, outs.length - 1)), gone = shuffle(outs).slice(0, k), seenK = new Set(hole.concat(board, outs).map(ckey));
+    const others = shuffle(SUITS.flatMap(s => RANKS.map((_, r) => ({ s, r }))).filter(c => !seenK.has(ckey(c)))).slice(0, 3 - k), n0 = outs.length;
+    dead = shuffle(gone.concat(others)); outs = outs.filter(c => !gone.some(g => ckey(g) === ckey(c)));
+    why = why.concat([`But ${gone.map(cname).join(' and ')} ${k === 1 ? 'was' : 'were'} shown earlier, so ${k === 1 ? 'that one is' : 'those two are'} gone: ${n0} − ${k} = ${outs.length}.`]);
+  }
+  return { type, hole, board, outs, dead, say, why };
+}
+const LEVELS = [
+{ id: 'outs', grp: 'p', name: 'Count your outs', line: 'The unseen cards that would make your hand. Find them in the pack; then just know the number.', ask: 'outs', steps: [['flush', 'tap'], ['open', 'tap'], ['gut', 'grid'], ['full', 'grid']],
+  cards: [
+    ['What your friends are counting', `<p>In this game the folded cards go face down, so nobody tracks the whole pack. What good players count is their <b>outs</b>: the cards still unseen that would make their hand.</p><p>After the first three shared cards you can see five cards: your two and the three on the table. The other 47 are unseen. Your outs are somewhere in those 47.</p>`],
+    ['Find them in the pack', `<p>Next you will see the whole pack with your five cards taken out. Tap every card that would make your hand.</p><p>Four cases cover most of it: four cards of one suit, four in a row open at both ends, four in a row with a gap, and two pair hoping to fill up.</p>`]] },
+{ id: 'dead', grp: 'p', name: 'Take off the cards you have seen', line: 'A card that was shown or folded face up cannot come. Your outs, less the ones you saw.', ask: 'outs', steps: [['flush', 'tap'], ['open', 'grid'], ['gut', 'grid']],
+  cards: [
+    ['A card you have seen cannot come', `<p>Sometimes cards are shown: a player turns his folded hand face up, or flashes a card by accident.</p><p>If one of your outs was shown, it is gone. Nine outs with two of them seen is seven. This is the part your friends remember, and it is two or three cards, not fifty-two.</p>`],
+    ['Say them once, then use them', `<p>When cards are shown, say them to yourself once: "ace of hearts, seven of hearts". Later, when you count your outs, ask of each shown card: was that one of mine?</p><p>Here the shown cards appear first and are then turned face down. Remember them.</p>`]] },
+{ id: 'one', name: 'Count the trumps', line: 'One suit. Start from 13 less your own, then count down as the others play it.', track: ['S'], ask: 'count',
+  cards: [
+    ['You do not track 52 cards', `<p>Nobody at a card table remembers every card. Good players keep a few small numbers and let the rest go.</p><p>The first number is the most useful one: <b>how many trumps the others still hold</b>. Here spades are the suit to watch.</p>`],
+    ['Start from 13, less your own', `<p>Every suit has 13 cards. If you hold 4 spades, the other three players hold 9 between them. That 9 is your starting number, and you work it out once, before the first card.</p>`],
+    ['Count down, only the others', `<p>Each time one of the other three plays a spade, your number drops by one. Your own spades do not change it: they were never in the 9.</p><p>So after a trick where two of them play spades, 9 becomes 7. One small number, said to yourself after every trick.</p>`]] },
+{ id: 'boss', name: 'Who is boss now?', line: 'The highest card of the suit still with the others: tick off A, K, Q, J as they fall.', track: ['S'], ask: 'boss',
+  cards: [
+    ['The top of the ladder', `<p>Knowing how many are out is half of it. The other half: <b>which is the highest spade still against you</b>. If the ace and king have gone, your queen is the boss.</p>`],
+    ['Tick off from the top', `<p>Think of the ladder A, K, Q, J, 10. You only watch the top rungs. When the ace falls, say "king is boss". When the king falls, "queen is boss".</p><p>A top card in your own hand is not against you, so step past it: if you hold the king and the ace has gone, the boss among the others is the queen.</p>`]] },
+{ id: 'two', name: 'Two suits', line: 'Two numbers, said as a pair after every trick: spades, then hearts.', track: ['S', 'H'], ask: 'count',
+  cards: [
+    ['A pair of numbers', `<p>Now two suits: spades and hearts. Work out both starting numbers before the first card, and say them as a pair, always in the same order: "nine, ten".</p><p>After each trick, say the pair again with whatever changed: "nine, eight". Saying it every trick, even when nothing changed, is what keeps it alive.</p>`]] },
+{ id: 'four', name: 'All four: the four-number code', line: 'Spades, hearts, diamonds, clubs: one four-number code, repeated after every trick.', track: ['S', 'H', 'D', 'C'], ask: 'count',
+  cards: [
+    ['One code, fixed order', `<p>All four suits, always in the order <b>spades, hearts, diamonds, clubs</b>. Your code might start as "nine, ten, eleven, nine". After each trick you say the code again, changing only the suit that was played.</p><p>Most tricks change one number. It is less to hold than it sounds, because the order never moves.</p>`],
+    ['A check that costs nothing', `<p>Before the first card, the four numbers must add up to 39: the 52 cards less your own 13. If they do not, you miscounted your hand.</p>`]] },
+{ id: 'rummy', name: 'Rummy: dead cards and pick-ups', line: 'Two packs, so two of each card. Keep 0, 1 or 2 for each card you wait for, and one line for what he picks.', ask: 'rummy',
+  cards: [
+    ['Is my card still alive?', `<p>With two packs there are two of every card. If you are waiting for the 7 of hearts, it is alive until you have seen both go to the discard pile.</p><p>Keep one tiny number for each card you wait for: 0 seen, 1 seen, 2 seen. When it reaches 2 the card is dead: change your plan.</p>`],
+    ['What did he pick up?', `<p>A card the other player takes from the open pile tells you what he is building. Say his pick-ups as one line, in order, each time he takes one: "eight of diamonds"... "eight of diamonds, jack of clubs"...</p><p>Then do not throw him the neighbours of those cards.</p>`]] },
+];
+const LX = {}; LEVELS.forEach((l, i) => { LX[l.id] = l; l.i = i; l.grp = l.grp || 't'; });
+const GROUPS = { p: ['Poker: two cards each, five shared', 'your game; start here'], t: ['Trick games and rummy', 'for when a friend teaches you one of these'] };
+
+let S = { v: 1, learn: {}, h: {}, days: {}, updated: 0 };
+const LS = (() => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { return null; } })();
+try { const raw = LS && LS.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
+let db = null, uid = null, syncNote = 'Progress is saved on this device.';
+function merge(a, b) {
+  const o = { v: 1, learn: Object.assign({}, b.learn, a.learn), h: Object.assign({}, a.h), days: Object.assign({}, a.days), updated: Math.max(a.updated || 0, b.updated || 0) };
+  for (const [k, v] of Object.entries(b.h || {})) if (!o.h[k] || v.length > o.h[k].length) o.h[k] = v;
+  for (const [k, v] of Object.entries(b.days || {})) o.days[k] = Math.max(o.days[k] || 0, v);
+  return o;
+}
+let saveTimer = null;
+function save() { S.updated = Date.now(); try { LS && LS.setItem(KEY, JSON.stringify(S)); } catch (e) {} clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => { if (!db || !uid) return; try { await db.doc('data/users/' + uid + '/cardsgone').set({ kind: 'cardsgone', state: JSON.stringify(S) }); } catch (e) {} }, 800); }
+const unlocked = l => { const g = LEVELS.filter(x => x.grp === l.grp), k = g.indexOf(l); return k === 0 || !!S.learn[g[k - 1].id]; };
+function stat(l) { if (!unlocked(l)) return ['locked', 'Locked']; if (!S.learn[l.id]) return ['learn', 'Lesson']; const h = (S.h[l.id] || []).slice(-10), ok = h.filter(x => x[0]).length;
+  return !h.length ? ['new', 'Practise'] : h.length >= 10 && ok >= 8 ? ['steady', 'Steady'] : ['learning', ok + ' of last ' + h.length]; }
+const HS = { LEVELS, LX, SUITS, RANKS, newOuts, ckey, newGame, playTrick, boss, ladder, newRummy, seen, count, merge, get S() { return S; }, set S(v) { S = v; }, cur: null };
+(typeof globalThis !== 'undefined' ? globalThis : window).__CG = HS;
+if (typeof document === 'undefined') return;
+
+// ====================================================================================================================
+// Screens
+// ====================================================================================================================
+const app = document.getElementById('app');
+let V = { name: 'home' }, H = {};
+app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && H[b.dataset.a]) H[b.dataset.a](b); });
+function go(v) { V = v; render(); }
+function shell(html) { app.innerHTML = html; window.scrollTo(0, 0); }
+function render() { H = {}; ({ home: vHome, learn: vLearn, deal: vDeal, rummy: vRummy, sum: vSum, method: vMethod, outs: vOuts }[V.name])(); }
+const back = () => { H.back = () => go({ name: 'home' }); return '<div class="top"><button class="link" data-a="back">‹ Home</button></div>'; };
+const tile = (c, cls) => `<span class="pc ${c.s === 'H' || c.s === 'D' ? 'red' : ''} ${cls || ''}">${RANKS[c.r]}<i>${SYM[c.s]}</i></span>`;
+const handHtml = h => { let out = '', last = null; sortHand(h).forEach(c => { if (last && last !== c.s) out += '<span class="gap"></span>'; out += tile(c); last = c.s; }); return `<div class="hand">${out}</div>`; };
+const code = (g, track) => track.map(s => `${SYM[s]} ${g.out[s]}`).join('   ');
+
+function vHome() {
+  const next = LEVELS.find(l => !S.learn[l.id]), learned = LEVELS.filter(l => S.learn[l.id]), cur = learned[learned.length - 1];
+  const p = cur && (S.h[cur.id] || []).length < 3 ? { t: 'Practise: ' + cur.name, s: 'three hands, no clock', f: () => start(cur.id, 'none') } : next ? { t: 'Lesson: ' + next.name, s: 'a few minutes; you turn every card yourself', f: () => go({ name: 'learn', id: next.id, i: 0 }) } : { t: 'Practise: ' + cur.name, s: 'three deals, no clock', f: () => start(cur.id, 'none') };
+  shell(`<div class="top"><h1>Cards Gone</h1><button class="link" data-a="method">Method</button></div>
+    <div class="card"><div class="label">Today</div><button class="cta" data-a="p">${esc(p.t)}<small>${p.s}</small></button>
+      <p class="quiet small">What good card players count, a little at a time. Poker first: the cards that would make your hand, and the ones you saw shown. Three hands a day is plenty.</p></div>
+    ${LEVELS.map((l, k) => { const [st, tx] = stat(l), head = k === 0 || LEVELS[k - 1].grp !== l.grp ? `<div><div class="label">${GROUPS[l.grp][0]}</div><div class="quiet small">${GROUPS[l.grp][1]}</div></div>` : ''; return head + `<button class="unit" data-a="lvl" data-l="${l.id}" ${st === 'locked' ? 'disabled' : ''}><span class="n">${LEVELS.filter(x => x.grp === l.grp).indexOf(l) + 1}</span><span><b>${esc(l.name)}</b><em>${esc(l.line)}</em></span><span class="chip ${st}">${tx}</span></button>`; }).join('')}
+    <p class="quiet small">${esc(syncNote)} The deals here are random cards that follow suit, not a full game, so the counting is real and the play is not. Suit names in Marathi: ${SUITS.map(s => SYM[s] + ' ' + MR[s]).join(', ')}.</p>`);
+  H.p = p.f; H.method = () => go({ name: 'method' });
+  H.lvl = b => { const l = LX[b.dataset.l]; if (S.learn[l.id]) go({ name: 'sum', id: l.id, res: null }); else go({ name: 'learn', id: l.id, i: 0 }); };
+}
+function vLearn() {
+  const l = LX[V.id], c = l.cards[V.i];
+  if (!c) { start(l.id, 'show', true); return; }
+  shell(`<div class="top"><button class="link" data-a="back">‹ Leave the lesson</button><span class="quiet small">${V.i + 1} of ${l.cards.length + (l.steps ? l.steps.length : 2)}</span></div>
+    <div class="card"><div class="label">${esc(l.name)}</div><h2>${c[0]}</h2><div class="body">${c[1]}</div></div><button class="cta" data-a="next">Next</button>
+    ${V.i === 0 && !S.learn[l.id] ? '<div class="center"><button class="link" data-a="skip">I know this already: open the practice</button></div>' : ''}`);
+  H.back = () => go({ name: 'home' }); H.next = () => go({ name: 'learn', id: l.id, i: V.i + 1 });
+  H.skip = () => { S.learn[l.id] = dayStr(); save(); go({ name: 'home' }); };
+}
+// guide: 'show' = the count is on screen all the way; 'peek' = hidden, with a button; 'none' = practice
+function start(id, guide, lesson) {
+  const l = LX[id];
+  if (l.ask === 'outs') { startOuts(id, !!lesson, 0); return; }
+  if (l.ask === 'rummy') go({ name: 'rummy', id, guide, lesson: !!lesson, z: newRummy(), n: 0, res: [] });
+  else go({ name: 'deal', id, guide, lesson: !!lesson, g: newGame(l.track), stopAt: rnd(4, 9), n: 0, res: [] });
+}
+function nextDeal(r) {
+  const l = LX[V.id], res = V.res.concat([r]);
+  if (V.lesson) { if (V.guide === 'show') { const v = { name: l.ask === 'rummy' ? 'rummy' : 'deal', id: l.id, guide: 'peek', lesson: true, n: 1, res: [] }; if (l.ask === 'rummy') v.z = newRummy(); else { v.g = newGame(l.track); v.stopAt = rnd(4, 9); } go(v); }
+    else { S.learn[l.id] = S.learn[l.id] || dayStr(); save(); go({ name: 'sum', id: l.id, res: null, done: true }); } return; }
+  (S.h[l.id] = (S.h[l.id] || []).concat([[r.ok && !r.helped ? 1 : 0, dayStr()]]).slice(-30)); save();
+  if (res.length >= 3) { const t = dayStr(); S.days[t] = (S.days[t] || 0) + 1; save(); go({ name: 'sum', id: l.id, res }); }
+  else { const v = { name: V.name, id: l.id, guide: 'none', lesson: false, n: res.length, res }; if (l.ask === 'rummy') v.z = newRummy(); else { v.g = newGame(l.track); v.stopAt = rnd(4, 9); } go(v); }
+}
+function vDeal() {
+  const l = LX[V.id], g = V.g, trick = g.tricks[g.t - 1], stop = g.t >= V.stopAt, s = V.ask || (V.ask = pick(l.track));
+  HS.cur = { g, suit: s, ask: l.ask, answer: l.ask === 'boss' ? boss(g, s) : g.out[s] };
+  const label = V.lesson ? (V.guide === 'show' ? 'Lesson: the count stays in view' : 'Lesson: now keep it yourself') : `Deal ${V.n + 1} of 3`;
+  const startLine = `You hold ${l.track.map(x => count(g.mine0, x) + ' ' + NAME[x]).join(' and ')}, so the others start with ${l.track.map(x => 13 - count(g.mine0, x)).join(', ')}.`;
+  let guide = '';
+  if (V.guide === 'show' || V.peeked) {
+    const moved = trick ? trick.filter(x => x.p !== 0 && l.track.includes(x.c.s)) : [];
+    guide = `<div class="guide">${g.t === 0 ? `<div>${startLine}</div>` : `<div>${moved.length ? moved.map(x => SEAT[x.p] + ' played ' + cname(x.c)).join(', ') + '.' : 'None of the others played ' + (l.track.length === 1 ? 'a ' + NAME[l.track[0]].slice(0, -1) : 'a suit you are watching') + '.'}</div>`}
+      <div><b>${l.ask === 'boss' ? 'With the others: ' + g.out[s] + ' ' + NAME[s] + (boss(g, s) === null ? '' : ', boss ' + RANKS[boss(g, s)] + SYM[s]) : 'Still with the others: ' + code(g, l.track)}</b></div></div>`;
+  }
+  const table = `<div class="table">${[2, 1, 3, 0].map(p => { const x = trick && trick.find(y => y.p === p); return `<div class="seat p${p}">${SEAT[p]}${x ? tile(x.c, 'big' + (p !== 0 && l.track.includes(x.c.s) ? ' mark' : '')) : '<span class="pc big" style="visibility:hidden">0</span>'}</div>`; }).join('')}
+    <div class="mid">${g.t === 0 ? 'Before the first card' : 'Trick ' + g.t}<br>Watch: ${l.track.map(x => SYM[x]).join(' ')}</div></div>`;
+  if (!stop) {
+    shell(`<div class="top"><button class="link" data-a="back">✕ Stop</button><span class="quiet small">${label}</span></div>${table}${guide}
+      <div class="label">Your hand</div>${handHtml(g.hands[0])}
+      ${g.t === 0 && V.guide !== 'show' ? `<p class="quiet small">Work out your starting number${l.track.length > 1 ? 's' : ''} from your hand before you turn the first trick.</p>` : ''}
+      <button class="cta" data-a="next">${g.t === 0 ? 'Turn the first trick' : 'Next trick'}</button>
+      ${V.guide !== 'show' && !V.peeked ? `<div class="center"><button class="link" data-a="peek">Show me the count so far</button></div>` : ''}`);
+    H.back = () => go({ name: 'home' }); H.next = () => { playTrick(g); V.peeked = false; render(); }; H.peek = () => { V.peeked = true; V.helped = true; render(); };
+    return;
+  }
+  // the question
+  const ans = HS.cur.answer, q = l.ask === 'boss' ? `Stop. Which is the highest ${NAME[s].slice(0, -1)} still with the other three?` : `Stop. How many ${NAME[s]} are still with the other three?`;
+  const opts = l.ask === 'boss' ? RANKS.map((r, i) => [i, r]).concat([[-1, 'None']]) : Array.from({ length: 14 }, (_, i) => [i, String(i)]);
+  shell(`<div class="top"><button class="link" data-a="back">✕ Stop</button><span class="quiet small">${label}</span></div>${table}${V.guide === 'show' ? guide : ''}
+    <div class="card"><h2>${q}</h2><div class="grid" id="opts">${opts.map(o => `<button data-v="${o[0]}">${o[1]}${l.ask === 'boss' && o[0] >= 0 ? '' : ''}</button>`).join('')}</div><div class="fb" id="fb" hidden></div><div id="after"></div></div>
+    <div class="label">Your hand now</div>${handHtml(g.hands[0])}`);
+  H.back = () => go({ name: 'home' });
+  document.getElementById('opts').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || V.answered) return; V.answered = true;
+    const v = Number(b.dataset.v), right = l.ask === 'boss' ? (ans === null ? -1 : ans) : ans, ok = v === right; b.classList.add(ok ? 'y' : 'n');
+    if (!ok) { const r = document.querySelector(`#opts [data-v="${right}"]`); if (r) r.classList.add('y'); }
+    const others = g.log[s], fb = document.getElementById('fb'); fb.hidden = false; fb.className = 'fb ' + (ok ? 'ok' : 'no');
+    const why = l.ask === 'boss' ? (ans === null ? ['The others have no ' + NAME[s] + ' left.'] : ladder(g, s).concat([`So the highest still with the others is ${RANKS[ans]}${SYM[s]}.`]))
+      : [`You held ${count(g.mine0, s)} ${NAME[s]}, so the others started with ${13 - count(g.mine0, s)}.`, others.length ? `They have played ${others.length}: ${others.map(x => cname(x.c) + ' (trick ' + x.t + ')').join(', ')}.` : 'They have played none.', `${13 - count(g.mine0, s)} − ${others.length} = ${ans}.`];
+    fb.innerHTML = `<b>${ok ? 'Right.' : 'Not quite: ' + (l.ask === 'boss' ? (ans === null ? 'none' : RANKS[ans] + SYM[s]) : ans) + '.'}</b>` + why.map(x => `<div>${esc(x)}</div>`).join('');
+    document.getElementById('after').innerHTML = '<button class="cta" data-a="go">Next</button>'; H.go = () => nextDeal({ ok, helped: !!V.helped, text: (l.ask === 'boss' ? 'Highest ' : 'How many ') + NAME[s] + ': ' + (l.ask === 'boss' ? (ans === null ? 'none' : RANKS[ans] + SYM[s]) : ans) });
+  };
+}
+function vRummy() {
+  const l = LX[V.id], z = V.z, done = z.i >= z.stream.length, cur = z.stream[z.i - 1], picked = z.stream.slice(0, z.i).filter(x => x.pick).map(x => x.c);
+  HS.cur = { z, ask: 'rummy' };
+  const label = V.lesson ? (V.guide === 'show' ? 'Lesson: the counts stay in view' : 'Lesson: now keep them yourself') : `Deal ${V.res.length + 1} of 3`;
+  const head = `<div class="top"><button class="link" data-a="back">✕ Stop</button><span class="quiet small">${label}</span></div>
+    <div class="card"><div class="label">You are waiting for (two of each in the packs)</div><div class="stream">${z.needs.map(n => tile(n, 'big')).join('')}</div></div>`;
+  const guide = V.guide === 'show' || V.peeked ? `<div class="guide"><div>${z.needs.map(n => cname(n) + ' seen: ' + seen(z, n) + ' of 2').join(' · ')}</div><div>He has picked up: ${picked.length ? picked.map(cname).join(', ') : 'nothing yet'}</div></div>` : '';
+  H.back = () => go({ name: 'home' });
+  if (!done) {
+    shell(`${head}<div class="table" style="min-height:150px;grid-template-rows:auto"><div class="mid" style="grid-column:1/-1;grid-row:1">${z.i === 0 ? 'The discard pile is empty' : `Discard ${z.i} of ${z.stream.length}<br>${tile(cur.c, 'big' + (z.needs.some(n => z.same(n, cur.c)) ? ' mark' : ''))}<br>${cur.pick ? '<b>He picks it up</b>' : 'It stays on the pile'}`}</div></div>${guide}
+      <button class="cta" data-a="next">${z.i === 0 ? 'Turn the first discard' : 'Next discard'}</button>
+      ${V.guide !== 'show' && !V.peeked ? '<div class="center"><button class="link" data-a="peek">Show me the counts so far</button></div>' : ''}`);
+    H.next = () => { z.i++; V.peeked = false; render(); }; H.peek = () => { V.peeked = true; V.helped = true; render(); };
+    return;
+  }
+  const n = V.askNeed || (V.askNeed = pick(z.needs)), alive = 2 - seen(z, n), lures = shuffle(z.stream.filter(x => !x.pick && !z.needs.some(m => z.same(m, x.c))).map(x => x.c)).slice(0, 3), six = V.six || (V.six = shuffle(picked.concat(lures)));
+  HS.cur.alive = alive; HS.cur.picked = picked;
+  shell(`${head}${V.guide === 'show' ? guide : ''}<div class="card"><h2>How many ${esc(cname(n))} are still alive?</h2><div class="grid three" id="q1">${[0, 1, 2].map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>
+      <h2>Tap the three cards he picked up</h2><div class="stream" id="q2">${six.map((c, i) => `<button class="link" style="padding:0;text-decoration:none" data-i="${i}">${tile(c, 'big')}</button>`).join('')}</div>
+      <button class="cta" data-a="check">Check</button><div class="fb" id="fb" hidden></div><div id="after"></div></div>`);
+  let a1 = null; const sel = new Set();
+  document.getElementById('q1').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || V.answered) return; a1 = Number(b.dataset.v); document.querySelectorAll('#q1 button').forEach(x => x.classList.toggle('y', x === b)); };
+  document.getElementById('q2').onclick = e => { const b = e.target.closest('[data-i]'); if (!b || V.answered) return; const i = Number(b.dataset.i); if (sel.has(i)) sel.delete(i); else if (sel.size < 3) sel.add(i); document.querySelectorAll('#q2 .pc').forEach((x, k) => x.classList.toggle('sel', sel.has(k))); };
+  H.check = () => { if (V.answered || a1 === null || sel.size !== 3) { const fb = document.getElementById('fb'); if (!V.answered) { fb.hidden = false; fb.className = 'fb'; fb.textContent = 'Answer both: a number, and three cards.'; } return; }
+    V.answered = true; const okA = a1 === alive, okB = [...sel].every(i => picked.some(p => z.same(p, six[i]))), ok = okA && okB, fb = document.getElementById('fb'); fb.hidden = false; fb.className = 'fb ' + (ok ? 'ok' : 'no');
+    fb.innerHTML = `<b>${ok ? 'Right.' : 'Not quite.'}</b><div>${esc(cname(n))}: ${seen(z, n)} went to the pile, so ${alive} still alive${alive === 0 ? ': it is dead' : ''}.${okA ? '' : ' You said ' + a1 + '.'}</div><div>He picked up ${esc(picked.map(cname).join(', '))}.</div>`;
+    document.querySelectorAll('#q2 .pc').forEach((x, k) => { if (picked.some(p => z.same(p, six[k]))) x.classList.add('mark'); });
+    document.getElementById('after').innerHTML = '<button class="cta" data-a="go">Next</button>'; H.go = () => nextDeal({ ok, helped: !!V.helped, text: cname(n) + ' alive: ' + alive + '; picked ' + picked.map(cname).join(', ') }); };
+}
+// ---- poker: your two cards, the table, and the pack they came from
+function startOuts(id, lesson, step, res) {
+  const l = LX[id], dead = id === 'dead';
+  if (lesson) { const st = l.steps[step]; if (!st) { S.learn[id] = S.learn[id] || dayStr(); save(); go({ name: 'sum', id, res: null, done: true }); return; }
+    go({ name: 'outs', id, lesson: true, step, guide: st[1], z: newOuts(st[0], dead), res: [] }); }
+  else go({ name: 'outs', id, lesson: false, guide: 'none', z: newOuts(pick(['flush', 'open', 'gut', 'full']), dead), res: res || [] });
+}
+function afterOuts(r) {
+  const l = LX[V.id]; if (V.lesson) { startOuts(l.id, true, V.step + 1); return; }
+  S.h[l.id] = (S.h[l.id] || []).concat([[r.ok && !r.helped ? 1 : 0, dayStr()]]).slice(-30); const res = V.res.concat([r]); save();
+  if (res.length >= 3) { const t = dayStr(); S.days[t] = (S.days[t] || 0) + 1; save(); go({ name: 'sum', id: l.id, res }); } else startOuts(l.id, false, 0, res);
+}
+function packHtml(z, o) {
+  const seenK = new Set(z.hole.concat(z.board).map(ckey)), deadK = new Set(z.dead.map(ckey)), outK = new Set(z.outs.map(ckey));
+  return `<div class="pack" id="pack">${SUITS.map(s => `<div class="prow"><span class="ps ${s === 'H' || s === 'D' ? 'red' : ''}">${SYM[s]}</span>${RANKS.map((r, i) => { const k = s + i, gone = seenK.has(k);
+    const cls = gone ? 'seen' : o.showDead && deadK.has(k) ? 'dead' : o.reveal && outK.has(k) ? 'out' : o.reveal && o.sel && o.sel.has(k) ? 'bad' : o.sel && o.sel.has(k) ? 'sel' : '';
+    return `<button class="pcell ${cls}" data-k="${k}" ${gone ? 'disabled' : ''}>${gone ? '' : r}</button>`; }).join('')}</div>`).join('')}</div>`;
+}
+function vOuts() {
+  const l = LX[V.id], z = V.z, n = z.outs.length; HS.cur = { ask: 'outs', z, answer: n };
+  const label = V.lesson ? `Lesson: hand ${V.step + 1} of ${l.steps.length}` : `Hand ${V.res.length + 1} of 3`;
+  const top = `<div class="top"><button class="link" data-a="back">✕ Stop</button><span class="quiet small">${label}</span></div>`;
+  H.back = () => go({ name: 'home' });
+  if (z.dead.length && !V.sawDead) {
+    shell(`${top}<div class="card"><div class="label">Earlier in this hand</div><h2>These were shown or folded face up</h2><div class="stream">${z.dead.map(c => tile(c, 'big')).join('')}</div>
+      <p class="quiet">Say them to yourself once. They will be turned face down.</p><button class="cta" data-a="next">Turn them down and deal</button></div>`);
+    H.next = () => { V.sawDead = true; render(); }; return;
+  }
+  const sel = V.sel || (V.sel = new Set()), tap = V.guide === 'tap', showPack = tap || V.guide === 'grid' || V.peeked || V.answered;
+  const hands = `<div class="card"><div class="label">On the table</div><div class="stream">${z.board.map(c => tile(c, 'big')).join('')}</div><div class="label">Your two cards</div><div class="stream">${z.hole.map(c => tile(c, 'big')).join('')}</div>
+      <p>You need <b>${esc(z.say)}</b>.${z.dead.length ? ' Remember what was shown.' : ''}</p></div>`;
+  const pack = showPack ? `<div class="label">The pack, less the cards you can see${(V.lesson || V.peeked || V.answered) && z.dead.length ? '; crossed = shown earlier' : ''}</div>${packHtml(z, { sel, reveal: !!V.answered, showDead: (V.lesson || V.peeked || V.answered) && z.dead.length > 0 })}` : '';
+  let ask;
+  if (V.answered) {
+    const r = V.result;
+    ask = `<div class="fb ${r.ok ? 'ok' : 'no'}"><b>${r.ok ? 'Right' : 'Not quite'}: ${n} out${n === 1 ? '' : 's'}.</b>${z.why.map(x => `<div>${esc(x)}</div>`).join('')}<div class="quiet small">Out of ${47 - z.dead.length} cards you have not seen.</div></div><button class="cta" data-a="go">Next</button>`;
+  } else if (tap) ask = `<p class="center"><b>Tap every card that would make your hand.</b> Tapped: <span id="cnt">${sel.size}</span></p><button class="cta" data-a="done">That is all of them</button>`;
+  else ask = `<div class="card"><h2>How many cards would make your hand?</h2><div class="grid eight" id="opts">${Array.from({ length: 16 }, (_, i) => `<button data-v="${i}">${i}</button>`).join('')}</div></div>
+      ${!showPack ? '<div class="center"><button class="link" data-a="peek">Show me the pack</button></div>' : ''}`;
+  shell(`${top}${hands}${pack}${ask}`);
+  const finish = ok => { V.answered = true; V.result = { ok, helped: !!V.helped, text: `${z.say}: ${n} outs` }; render(); };
+  H.go = () => afterOuts(V.result); H.peek = () => { V.peeked = true; V.helped = true; render(); };
+  H.done = () => finish(sel.size === n && z.outs.every(c => sel.has(ckey(c))));
+  const pk = document.getElementById('pack'); if (pk && tap && !V.answered) pk.onclick = e => { const b = e.target.closest('[data-k]'); if (!b || b.disabled) return; const k = b.dataset.k; if (sel.has(k)) sel.delete(k); else sel.add(k); b.classList.toggle('sel', sel.has(k)); document.getElementById('cnt').textContent = sel.size; };
+  const op = document.getElementById('opts'); if (op) op.onclick = e => { const b = e.target.closest('[data-v]'); if (b) finish(Number(b.dataset.v) === n); };
+}
+function vSum() {
+  const l = LX[V.id], res = V.res, h = (S.h[l.id] || []).slice(-10);
+  shell(`${back()}<div class="card"><div class="label">${res ? 'Three done' : V.done ? 'Lesson done' : GROUPS[l.grp][0]}</div><h2>${esc(l.name)}</h2><p>${esc(l.line)}</p>
+      ${res ? `<p><b>${res.filter(r => r.ok && !r.helped).length} of 3 right</b> on your own.</p><div class="mlist">${res.map(r => `<div>${r.ok ? (r.helped ? 'Right, with help' : 'Right') : 'Missed'}<div class="w">${esc(r.text)}</div></div>`).join('')}</div>` : ''}
+      ${h.length ? `<p class="quiet small">Last ${h.length} deals: ${h.filter(x => x[0]).length} right on your own.</p>` : ''}
+      <button class="cta" data-a="go">${res ? 'Three more' : 'Practise: three hands'}<small>no clock</small></button><button class="ghost" data-a="learn">Read the lesson again</button><button class="ghost" data-a="back">Home</button></div>`);
+  H.go = () => start(l.id, 'none'); H.learn = () => go({ name: 'learn', id: l.id, i: 0 });
+}
+function vMethod() {
+  shell(`${back()}<div class="card"><h2>The whole method</h2><div class="mlist">${LEVELS.map(l => `<div><b>${l.i + 1}. ${esc(l.name)}</b><div class="w">${esc(l.line)}</div></div>`).join('')}</div></div>
+    <div class="card"><h2>Poker: what counting means</h2><div class="body"><p>With two cards each and five shared, folded cards go face down, so there is little to memorise. Players who seem to count cards are mostly counting their <b>outs</b>, taking off any card they saw shown, and turning that into a chance of winning.</p><p>This page trains the first two. It does not yet train turning outs into a chance (a quick sum: outs times 4 with two cards to come, times 2 with one), whether a bet is worth calling, which starting hands to fold, or remembering how each friend bet with the hands he showed.</p></div></div>
+    <div class="card"><h2>What this is, honestly</h2><div class="body"><p>These are the habits card players are usually taught: count one suit before four, count what the others hold and not what has been played, and repeat the numbers after every trick. I have not checked them against research.</p>
+      <p>It does not teach how to play any game, and it does not cover remembering every single card. That needs a picture for each of the 52 cards, which is a much bigger job and rarely needed at the table.</p></div></div>`);
+}
+(async () => { try { if (!window.claude) return; const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if (d && u) { uid = await u.id(); if (uid) { db = d; const snap = await db.doc('data/users/' + uid + '/cardsgone').get(); if (snap.exists) { try { S = merge(S, JSON.parse(snap.data().state)); } catch (e) {} }
+      syncNote = 'Progress is synced to your account.'; try { LS && LS.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (V.name === 'home') render(); } } } catch (e) {} })();
+render();
+})();
+</script>
+
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body></html>

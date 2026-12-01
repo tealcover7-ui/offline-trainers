@@ -1,0 +1,25 @@
+{
+ "name": "Head Sums",
+ "short_name": "Head Sums",
+ "description": "Sums in the head, five minutes a day, no clock.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0e1b1e",
+ "theme_color": "#0e1b1e",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
